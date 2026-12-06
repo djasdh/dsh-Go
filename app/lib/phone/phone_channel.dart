@@ -1000,8 +1000,8 @@ enum PhoneConfirmMode {
 /// [confirmMode] go back over the wire; [labels] and the defaults are optional
 /// extras the native side may send. [unlocks] never rides along: it changes
 /// only through [PhoneChannel.setUnlock], so a stale copy can't lift or
-/// restore a rule. [localOcrEnabled] and [autoDismissEnabled] also use
-/// separate single-field updates.
+/// restore a rule. [localOcrEnabled], [autoDismissEnabled] and [tapXyConfirm]
+/// also use separate single-field updates.
 class PhonePolicies {
   const PhonePolicies({
     this.denyPackages = const [],
@@ -1015,6 +1015,7 @@ class PhonePolicies {
     this.unlocks = const {},
     this.localOcrEnabled,
     this.autoDismissEnabled,
+    this.tapXyConfirm,
   });
 
   factory PhonePolicies.fromMap(Map<Object?, Object?> m) {
@@ -1035,6 +1036,7 @@ class PhonePolicies {
       confirmMode: PhoneConfirmMode.parse(m['confirmMode']),
       localOcrEnabled: _maybeFlag(m['localOcrEnabled']),
       autoDismissEnabled: _maybeFlag(m['autoDismissEnabled']),
+      tapXyConfirm: _maybeFlag(m['tapXyConfirm']),
       // Only an explicit true lifts a rule.
       unlocks: {
         for (final u in PhoneUnlock.values)
@@ -1068,6 +1070,9 @@ class PhonePolicies {
   /// Native dismissal policy; null until a Boolean value is read successfully.
   final bool? autoDismissEnabled;
 
+  /// Extra confirmation for screenshot-coordinate gestures; null until read successfully.
+  final bool? tapXyConfirm;
+
   Map<String, Object?> toWire() => {
     'denyPackages': denyPackages,
     'confirmEveryWritePackages': confirmEveryWritePackages,
@@ -1088,6 +1093,7 @@ class PhonePolicies {
     unlocks: unlocks,
     localOcrEnabled: localOcrEnabled,
     autoDismissEnabled: autoDismissEnabled,
+    tapXyConfirm: tapXyConfirm,
   );
 
   PhonePolicies withUnlock(PhoneUnlock unlock, bool on) => PhonePolicies(
@@ -1102,6 +1108,7 @@ class PhonePolicies {
     unlocks: on ? {...unlocks, unlock} : ({...unlocks}..remove(unlock)),
     localOcrEnabled: localOcrEnabled,
     autoDismissEnabled: autoDismissEnabled,
+    tapXyConfirm: tapXyConfirm,
   );
 
   PhonePolicies withLocalOcrEnabled(bool? enabled) => PhonePolicies(
@@ -1116,6 +1123,7 @@ class PhonePolicies {
     unlocks: unlocks,
     localOcrEnabled: enabled,
     autoDismissEnabled: autoDismissEnabled,
+    tapXyConfirm: tapXyConfirm,
   );
 
   PhonePolicies withAutoDismissEnabled(bool? enabled) => PhonePolicies(
@@ -1130,6 +1138,22 @@ class PhonePolicies {
     unlocks: unlocks,
     localOcrEnabled: localOcrEnabled,
     autoDismissEnabled: enabled,
+    tapXyConfirm: tapXyConfirm,
+  );
+
+  PhonePolicies withTapXyConfirm(bool? enabled) => PhonePolicies(
+    denyPackages: denyPackages,
+    confirmEveryWritePackages: confirmEveryWritePackages,
+    alwaysAllowEnabled: alwaysAllowEnabled,
+    alwaysAllowPackages: alwaysAllowPackages,
+    labels: labels,
+    defaultDeny: defaultDeny,
+    defaultConfirm: defaultConfirm,
+    confirmMode: confirmMode,
+    unlocks: unlocks,
+    localOcrEnabled: localOcrEnabled,
+    autoDismissEnabled: autoDismissEnabled,
+    tapXyConfirm: enabled,
   );
 
   AppRule ruleFor(String package) {
@@ -1173,6 +1197,7 @@ class PhonePolicies {
       unlocks: unlocks,
       localOcrEnabled: localOcrEnabled,
       autoDismissEnabled: autoDismissEnabled,
+      tapXyConfirm: tapXyConfirm,
     );
   }
 
@@ -1189,6 +1214,7 @@ class PhonePolicies {
     unlocks: unlocks,
     localOcrEnabled: localOcrEnabled,
     autoDismissEnabled: autoDismissEnabled,
+    tapXyConfirm: tapXyConfirm,
   );
 }
 
@@ -1584,6 +1610,9 @@ class PhoneChannel {
 
   Future<bool> setAutoDismissEnabled(bool enabled) =>
       _bool('setPolicies', {'autoDismissEnabled': enabled});
+
+  Future<bool> setTapXyConfirmEnabled(bool enabled) =>
+      _bool('setPolicies', {'tapXyConfirm': enabled});
 
   /// Lifts or restores one hard rule, and nothing else (`setPolicies` keeps
   /// what it isn't sent).

@@ -645,6 +645,8 @@
   "phoneLocalOcrTitle": "Text recognition",
   "phoneAutoDismissTitle": "Close pop-ups automatically",
   "phoneAutoDismissSummary": "Auto-taps buttons like “Skip”, “Not now”, or “Got it” while waiting for pages—no model call needed.",
+  "phoneTapXyConfirmTitle": "Extra confirmation for screenshot taps",
+  "phoneTapXyConfirmSummary": "When on, screenshot-coordinate taps and swipes restore the separate question and the per-window visual grant. When off, they follow the same rules as an ordinary tap; sensitive actions and app rules still apply.",
   "phoneLocalOcrUnknown": "This setting could not be read. Refresh and try again.",
   "phoneLocalOcrDisclosure": "Runs on-device—screenshots and text never go to Google. Google’s SDK collects usage stats like device model, app version, and latency.",
   "phoneLocalOcrDetails": "On by default. When off, OCR won’t load or initialize the SDK or start new runs (in-flight work may still finish). Remote QR pairing initializes the shared SDK independently without turning OCR on.\n\nScreenshots and recognized text may go to your configured model. Turning this off doesn’t uninstall the SDK or guarantee clearing or halting previously collected SDK stats.",

@@ -27,7 +27,8 @@ class PhoneVisualPermissionTest {
         var afterCoordinates = false
         var imageRequest: Pair<Boolean, Boolean>? = null
         var screenText = "Details"
-        var policy = PhonePolicies(confirmMode = ConfirmMode.ASK)
+        var policy: PhonePolicies = PhonePolicies(confirmMode = ConfirmMode.ASK, tapXyConfirm = true)
+            set(value) { field = value.copy(tapXyConfirm = true) }
         var decision: (ConfirmRequest) -> Decision = { if (it.visualScope != null) Decision.ALLOW_VISUAL_FOR_TASK else Decision.ALLOW_APP_FOR_TASK }
         val asks = mutableListOf<ConfirmRequest>()
         var actions = 0

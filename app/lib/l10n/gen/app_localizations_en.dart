@@ -15728,6 +15728,13 @@ class L10nEn extends L10n {
       'Auto-taps buttons like “Skip”, “Not now”, or “Got it” while waiting for pages—no model call needed.';
 
   @override
+  String get phoneTapXyConfirmTitle => 'Extra confirmation for screenshot taps';
+
+  @override
+  String get phoneTapXyConfirmSummary =>
+      'When on, screenshot-coordinate taps and swipes restore the separate question and the per-window visual grant. When off, they follow the same rules as an ordinary tap; sensitive actions and app rules still apply.';
+
+  @override
   String get phoneLocalOcrUnknown => 'This setting could not be read. Refresh and try again.';
 
   @override

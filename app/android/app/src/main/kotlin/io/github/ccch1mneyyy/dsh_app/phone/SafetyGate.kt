@@ -16,6 +16,12 @@ data class PhonePolicies(
     val alwaysAllowPackages: List<String> = emptyList(),
     /** Allows local dismissal of known ordinary prompts during a wait. */
     val autoDismissEnabled: Boolean = true,
+    /**
+     * Extra confirmation for screenshot-coordinate gestures (tap_xy). Off by default: an
+     * ordinary coordinate tap follows the same rules as an ordinary tap. On restores the
+     * per-gesture question and the per-window visual grant.
+     */
+    val tapXyConfirm: Boolean = false,
 ) {
     fun toMap(): Map<String, Any?> = linkedMapOf(
         "denyPackages" to denyPackages,
@@ -25,6 +31,7 @@ data class PhonePolicies(
         "alwaysAllowEnabled" to alwaysAllowEnabled,
         "alwaysAllowPackages" to alwaysAllowPackages,
         "autoDismissEnabled" to autoDismissEnabled,
+        "tapXyConfirm" to tapXyConfirm,
     )
 
     companion object {
@@ -42,6 +49,7 @@ data class PhonePolicies(
                 alwaysAllowEnabled = map?.get("alwaysAllowEnabled") as? Boolean ?: base.alwaysAllowEnabled,
                 alwaysAllowPackages = list("alwaysAllowPackages", base.alwaysAllowPackages),
                 autoDismissEnabled = map?.get("autoDismissEnabled") as? Boolean ?: base.autoDismissEnabled,
+                tapXyConfirm = map?.get("tapXyConfirm") as? Boolean ?: base.tapXyConfirm,
             )
         }
 
@@ -323,7 +331,10 @@ class SafetyGate(
         // Everything above is a hard rule (or one the person lifted); everything below only asks.
         val unreadableCoordinate = kind == WriteKind.TAP_XY && visual?.unreadable == true
         val eligibleVisual = kind == WriteKind.TAP_XY && !unreadableCoordinate && coordinate != null && eligibleCoordinate(coordinate, visual, p)
-        val forceOnce = kind == WriteKind.TAP_XY && !eligibleVisual
+        // With the extra-confirmation switch off, an ordinary coordinate gesture follows the
+        // same questions as a tap on an element. Sensitive targets, every-write apps and the
+        // first step in an app still ask; only the tap_xy-specific gate is gone.
+        val forceOnce = kind == WriteKind.TAP_XY && p.tapXyConfirm && !eligibleVisual
         val everyWrite = pkg != null && pkg in p.confirmEveryWritePackages
         val firstInApp = !forceOnce && !everyWrite && (pkg == null || !tasks.isApproved(pkg))
         val word = when {
@@ -331,6 +342,7 @@ class SafetyGate(
             eligibleVisual && visual?.target === target -> null
             kind == WriteKind.TAP || kind == WriteKind.LONG_TAP || kind == WriteKind.TAP_XY ->
                 SafetyRules.sensitiveWord(target?.label, target?.viewId)
+                    ?: SafetyRules.sensitiveWord(visual?.target?.label, visual?.target?.viewId)
             else -> null
         }
         val retryKey = word ?: "submit".takeIf { kind == WriteKind.TYPE && submit && !SafetyRules.isSearchTarget(target) }
@@ -391,6 +403,9 @@ class SafetyGate(
         val ordinary = checkWrite(WriteKind.TAP_XY, t, t.packageName, t.appLabel,
             coordinate = action, point = action.x to action.y, screen = visual.scope?.screen ?: PhoneScreen.MAIN, visual = visual)
         if (ordinary is Verdict.Refuse) return ordinary
+        // The extra-confirmation switch is off: the ordinary tap rules already answered, so
+        // there is no per-window visual grant to ask for.
+        if (!policies().tapXyConfirm) return Verdict.Allow
         if (ordinary is Verdict.Confirm && ordinary.reason == "tap_xy") return ordinary
         val visualScope = visual.scope ?: return Verdict.Allow
         if (waived() || tasks.isApproved(visualScope.packageName) || tasks.hasVisualGrant(owner, visualScope)) return Verdict.Allow

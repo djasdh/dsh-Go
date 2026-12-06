@@ -98,6 +98,7 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
   bool _testing = false;
   bool _ocrSaving = false;
   bool _dismissSaving = false;
+  bool _tapXySaving = false;
   bool _interruptionBusy = false;
   bool _backgroundGuideShown = false;
   int _resumeRead = 0;
@@ -161,6 +162,25 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
       await _phone.refreshPolicies();
     } finally {
       if (mounted) setState(() => _dismissSaving = false);
+    }
+  }
+
+  Future<void> _setTapXyConfirm(bool enabled) async {
+    if (_tapXySaving) return;
+    setState(() => _tapXySaving = true);
+    final ok = await ref.read(phoneProvider.notifier).setTapXyConfirmEnabled(enabled);
+    if (!mounted) return;
+    setState(() => _tapXySaving = false);
+    if (!ok) _toast(context.l10n.phoneActionFailedLater);
+  }
+
+  Future<void> _retryTapXyConfirm() async {
+    if (_tapXySaving) return;
+    setState(() => _tapXySaving = true);
+    try {
+      await _phone.refreshPolicies();
+    } finally {
+      if (mounted) setState(() => _tapXySaving = false);
     }
   }
 
@@ -343,6 +363,7 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
     final l10n = context.l10n;
     final state = ref.watch(phoneProvider);
     final dismiss = state.policies?.autoDismissEnabled;
+    final tapXyConfirm = state.policies?.tapXyConfirm;
     final blocker = ref.watch(phoneBlockerProvider);
     final runtime = ref.watch(localRuntimeProvider.select((s) => s.status));
     final status = state.status;
@@ -595,6 +616,31 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
                                 key: const ValueKey('phone-auto-dismiss-switch'),
                                 value: dismiss,
                                 onChanged: feelToggle(_dismissSaving ? null : (value) => unawaited(_setAutoDismiss(value))),
+                              ),
+                        chevron: false,
+                      ),
+                    ),
+                  if (tapXyConfirm != null || ref.watch(operatingSystemProvider) == 'android')
+                    MergeSemantics(
+                      child: ListPageRow(
+                        icon: AppIcons.operate,
+                        title: l10n.phoneTapXyConfirmTitle,
+                        subtitle: tapXyConfirm == null
+                            ? l10n.phoneCheckUnknown
+                            : l10n.phoneTapXyConfirmSummary,
+                        subtitleMaxLines: 3,
+                        trailing: tapXyConfirm == null
+                            ? FixButton(
+                                key: const ValueKey('phone-tap-xy-retry'),
+                                label: l10n.commonRetry,
+                                onPressed: _tapXySaving ? null : () => unawaited(_retryTapXyConfirm()),
+                              )
+                            : Switch(
+                                key: const ValueKey('phone-tap-xy-switch'),
+                                value: tapXyConfirm,
+                                onChanged: feelToggle(
+                                  _tapXySaving ? null : (value) => unawaited(_setTapXyConfirm(value)),
+                                ),
                               ),
                         chevron: false,
                       ),

@@ -361,7 +361,7 @@ class SafetyGateTest {
     @Test fun alwaysAllowAnswersOrdinaryQuestionsButKeepsHardRulesAndCoordinates() {
         val tasks = PhoneTasks().apply { begin() }
         val pkg = "example.app"
-        val gate = SafetyGate({ PhonePolicies(alwaysAllowEnabled = true, alwaysAllowPackages = listOf(pkg)) },
+        val gate = SafetyGate({ PhonePolicies(alwaysAllowEnabled = true, alwaysAllowPackages = listOf(pkg), tapXyConfirm = true) },
             tasks, { null })
         fun ruleOf(verdict: SafetyGate.Verdict) = (verdict as? SafetyGate.Verdict.Refuse)?.rule
         // 普通首问与敏感词直接放行。
@@ -403,7 +403,7 @@ class SafetyGateTest {
     @Test fun unknownCoordinatesAndLongSwipeHonorTaskAndGlobalWaivers() {
         for (mode in ConfirmMode.entries) {
             val tasks = PhoneTasks().apply { begin(); waive() }
-            val gate = SafetyGate({ PhonePolicies(confirmMode = mode) }, tasks, { null })
+            val gate = SafetyGate({ PhonePolicies(confirmMode = mode, tapXyConfirm = true) }, tasks, { null })
             for (gesture in listOf(PhoneAction.CoordinateGesture.LONG, PhoneAction.CoordinateGesture.SWIPE)) {
                 val action = PhoneAction.TapXY("s1", 10, 20, gesture, 30, 40, 400)
                 repeat(2) {
@@ -429,7 +429,7 @@ class SafetyGateTest {
     @Test fun backgroundCoordinatesHonorWaiversButKeepHardRules() {
         for (mode in ConfirmMode.entries) {
             val tasks = PhoneTasks().apply { begin(); waive(); approve("example.app") }
-            val gate = SafetyGate({ PhonePolicies(confirmMode = mode) }, tasks, { null })
+            val gate = SafetyGate({ PhonePolicies(confirmMode = mode, tapXyConfirm = true) }, tasks, { null })
             for (gesture in PhoneAction.CoordinateGesture.entries) {
                 val action = PhoneAction.TapXY("b1", 10, 20, gesture, 30, 40, 400)
                 repeat(2) {
@@ -448,6 +448,53 @@ class SafetyGateTest {
             assertTrue(gate.checkWrite(WriteKind.TAP_XY, null, "com.android.settings", "Settings",
                 coordinate = PhoneAction.TapXY("b1", 1, 1), screen = PhoneScreen.BACKGROUND) is SafetyGate.Verdict.Refuse)
         }
+    }
+
+    @Test fun coordinateTargetSensitiveWordIsNotLostWhenOcrLabelDiffers() {
+        val tasks = PhoneTasks().apply { begin(); approve("example.app") }
+        val gate = SafetyGate({ PhonePolicies() }, tasks, { null })
+        val scope = VisualScope.Main(Any(), Any(), 1, "example.app")
+        // OCR 给出的 elementTarget 是普通文字，但坐标上的原生目标是“发送”。
+        val visual = VisualTarget(scope, target("发送"))
+        val verdict = gate.checkWrite(WriteKind.TAP_XY, target("详情"), "example.app", "Example",
+            point = 10 to 20, coordinate = PhoneAction.TapXY("s1", 10, 20), visual = visual)
+        assertTrue((verdict as SafetyGate.Verdict.Confirm).reason.startsWith("sensitive:"))
+    }
+
+    @Test fun coordinateTapFollowsOrdinaryTapWhenExtraConfirmationIsOff() {
+        val tasks = PhoneTasks().apply { begin() }
+        val gate = SafetyGate({ PhonePolicies() }, tasks, { null })
+        val action = PhoneAction.TapXY("s1", 10, 20)
+        fun tapXy(pkg: String, target: TargetInfo? = null) =
+            gate.checkWrite(WriteKind.TAP_XY, target, pkg, "Example", point = 10 to 20, coordinate = action)
+
+        // 默认关闭：盲点第一次仍按首进 App 询问，而不是 tap_xy 逐次确认。
+        assertEquals("first-in-app", (tapXy("example.app") as SafetyGate.Verdict.Confirm).reason)
+        tasks.approve("example.app")
+        assertSame(SafetyGate.Verdict.Allow, tapXy("example.app"))
+        // 敏感词、每步确认应用和硬规则仍然生效。
+        assertTrue((tapXy("example.app", target("发送")) as SafetyGate.Verdict.Confirm).reason.startsWith("sensitive:"))
+        tasks.approve("com.tencent.mm")
+        assertEquals("every-write", (tapXy("com.tencent.mm") as SafetyGate.Verdict.Confirm).reason)
+        assertEquals("deny-list",
+            (tapXy(SafetyRules.DEFAULT_DENY.first()) as SafetyGate.Verdict.Refuse).rule)
+        assertEquals("system-page",
+            (tapXy("com.android.settings") as SafetyGate.Verdict.Refuse).rule)
+    }
+
+    @Test fun coordinateVisualGrantIsNotAskedWhenExtraConfirmationIsOff() {
+        // App 已批准时新版会把普通视觉点击并入 App 授权，所以这里只用首进状态验证视觉授权卡。
+        val tasks = PhoneTasks().apply { begin() }
+        val owner = tasks.activeOwner()!!
+        val scope = VisualScope.Main(Any(), Any(), 1, "example.app")
+        val visual = VisualTarget(scope, target())
+        val action = PhoneAction.TapXY("s1", 10, 20)
+        val lenient = SafetyGate({ PhonePolicies() }, tasks, { null })
+        assertSame(SafetyGate.Verdict.Allow, lenient.checkVisual(action, visual, owner))
+        // 开关打开时恢复本任务首次视觉点击授权。
+        val strict = SafetyGate({ PhonePolicies(tapXyConfirm = true) }, tasks, { null })
+        val question = strict.checkVisual(action, visual, owner) as SafetyGate.Verdict.Confirm
+        assertEquals("first-visual", question.reason)
     }
 
 }

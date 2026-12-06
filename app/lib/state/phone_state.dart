@@ -165,7 +165,12 @@ class PhoneController extends Notifier<PhoneState> {
     if (policies == null) {
       final current = state.policies;
       if (current != null) {
-        state = state.copyWith(policies: current.withLocalOcrEnabled(null).withAutoDismissEnabled(null));
+        state = state.copyWith(
+          policies: current
+              .withLocalOcrEnabled(null)
+              .withAutoDismissEnabled(null)
+              .withTapXyConfirm(null),
+        );
       }
       return;
     }
@@ -379,6 +384,7 @@ class PhoneController extends Notifier<PhoneState> {
       unlocks: current.unlocks,
       localOcrEnabled: current.localOcrEnabled,
       autoDismissEnabled: current.autoDismissEnabled,
+      tapXyConfirm: current.tapXyConfirm,
     );
   }
 
@@ -404,6 +410,19 @@ class PhoneController extends Notifier<PhoneState> {
     final current = state.policies;
     if (current != null) {
       state = state.copyWith(policies: current.withAutoDismissEnabled(readback?.autoDismissEnabled));
+    }
+    return ok;
+  }
+
+  Future<bool> setTapXyConfirmEnabled(bool enabled) async {
+    if (state.policies?.tapXyConfirm == null) return false;
+    final ok = await _channel.setTapXyConfirmEnabled(enabled);
+    if (!ref.mounted) return ok;
+    final readback = await _channel.getPolicies();
+    if (!ref.mounted) return ok;
+    final current = state.policies;
+    if (current != null) {
+      state = state.copyWith(policies: current.withTapXyConfirm(readback?.tapXyConfirm));
     }
     return ok;
   }

@@ -128,6 +128,8 @@ When you pick Phone control during first-time setup, you choose once after agree
 
 An approval card left for 30 seconds counts as **Cancel**. In every mode, system settings and permission pages, passwords and verification codes, and DSH Go itself stay with you unless turned on under **Lift limits**; apps set to Hands off are changed in **App rules**. Confirmation lists these, with links to both.
 
+**Extra confirmation for screenshot taps** under **More settings** is off by default: when the model taps or swipes at screenshot coordinates, it follows the same rules as an ordinary tap instead of asking every time. First entry into an app, sensitive actions and app rules still apply. Turn it on to restore the tap_xy-specific question and the per-window visual grant.
+
 ## Always allow
 
 <!-- nav: commonSettings,hubSettingsPhoneControl,phoneAlwaysAllowTitle -->

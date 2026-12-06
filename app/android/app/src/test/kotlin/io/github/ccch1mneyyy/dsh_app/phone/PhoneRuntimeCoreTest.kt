@@ -49,7 +49,7 @@ class PhoneRuntimeCoreTest {
         val prompts = mutableListOf<ConfirmRequest>()
         var locked = false
         var enabled = true
-        var policies = PhonePolicies()
+        var policies = PhonePolicies(tapXyConfirm = true)
         var policyReadCountdown: Int? = null
         var policyReadDeniedPackages = listOf("sample.app")
         var answer: (ConfirmRequest) -> Decision = {

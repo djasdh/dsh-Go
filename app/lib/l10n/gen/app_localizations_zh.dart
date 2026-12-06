@@ -14938,6 +14938,12 @@ class L10nZh extends L10n {
   String get phoneAutoDismissSummary => '等待页面时自动点掉「跳过」「以后再说」「我知道了」等弹窗，省去问模型。';
 
   @override
+  String get phoneTapXyConfirmTitle => '截图坐标点击额外确认';
+
+  @override
+  String get phoneTapXyConfirmSummary => '开启后，按截图坐标点按或滑动恢复单独确认和按窗口的视觉授权；关闭时与普通点击同规则，敏感操作和应用规则仍然生效。';
+
+  @override
   String get phoneLocalOcrUnknown => '暂时无法读取本机文字识别设置，请刷新后再试。';
 
   @override
