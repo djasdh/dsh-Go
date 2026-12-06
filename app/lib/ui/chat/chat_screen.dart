@@ -88,7 +88,6 @@ import '../session/session_detail_page.dart';
 import '../settings/media_settings_page.dart' show MediaSettingsPage, showMediaInstallSheet, showMediaUnavailableSheet;
 import '../settings/settings_widgets.dart' show SettingsTile;
 import '../shell/adaptive/adaptive_layout.dart' show WindowClass;
-import '../shell/drawer/folder_sheets.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import '../wallpaper/wallpaper_backdrop.dart';
@@ -1464,40 +1463,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     }
   }
 
-  Future<void> _pickNewChatFolder() async {
-    final scope = _draftScope;
-    final host = ref.read(activeHostProvider);
-    bool current() =>
-        mounted &&
-        identical(scope, _draftScope) &&
-        ref.read(activeHostProvider) == host &&
-        ref.read(currentSessionProvider) == null;
-    final view = ref.read(drawerViewProvider);
-    final selected = ref.read(pendingSessionFolderProvider);
-    final pick = await showMoveToFolderSheet(
-      context,
-      folders: view.folders,
-      counts: {for (final f in view.folders) f.id: f.sessionIds.length},
-      currentFolder: selected,
-      anyFiled: selected != null,
-      title: context.l10n.shellFolders,
-      allowCreate: false,
-    );
-    if (pick == null || !current()) return;
-    final String? folderId;
-    switch (pick) {
-      case PickFolder(:final folderId):
-        if (ref.read(drawerViewProvider).byId(folderId) == null) return;
-        ref.read(pendingSessionFolderProvider.notifier).select(folderId);
-        return;
-      case PickNoFolder():
-        folderId = null;
-      case PickNewFolder():
-        return;
-    }
-    ref.read(pendingSessionFolderProvider.notifier).select(folderId);
-  }
-
   // ---------------------------------------------------------------------------
   // 斜杠指令
 
@@ -1801,10 +1766,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
             sessionsProvider.select((async) => async.value?.where((s) => s.sessionId == sessionId).firstOrNull?.title),
           );
     final pendingModel = ref.watch(pendingModelProvider);
-    final newFolder = sessionId == null
-        ? ref.watch(drawerViewProvider).byId(ref.watch(pendingSessionFolderProvider))
-        : null;
-    final hasFolders = sessionId == null && ref.watch(drawerViewProvider).folders.isNotEmpty;
     final commands = ref.watch(slashCommandsProvider(sessionId));
     final contextFraction = sessionId == null
         ? null
@@ -2055,9 +2016,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                       const EngineFailureCard(padding: EdgeInsets.fromLTRB(16, 0, 16, 20)),
                                     ChatEmptyState(
                                       connected: connected,
-                                      suggestions: ref.watch(settingsProvider.select((s) => s.chatSuggestions))
-                                          ? defaultSuggestions
-                                          : const [],
+                                      suggestions: const [],
+                                      tips: const [],
                                       connecting: connAsync.isLoading,
                                       starting: starting,
                                       tidying: tidying,
@@ -2066,14 +2026,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                           ? _reconnect
                                           : null,
                                       onSuggestion: _onSuggestion,
-                                      options: NewChatOptions(
-                                        folderLabel: !hasFolders
-                                            ? null
-                                            : newFolder == null
-                                            ? context.l10n.shellFolders
-                                            : context.l10n.shellFolderLabel(newFolder.name),
-                                        onFolder: hasFolders ? _pickNewChatFolder : null,
-                                      ),
                                       workspace: workspace != null
                                           ? workspaceTitle(workspace)
                                           : inHostDefault
