@@ -660,52 +660,31 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
                       ),
               ),
             );
-            final row = footer == null
-                ? Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      if (leadingKey != null) ...[leadingKey, const SizedBox(width: 8)],
-                      Expanded(child: field),
-                      const SizedBox(width: 8),
-                      accessorySlot,
-                      sendKey,
-                    ],
-                  )
-                : _ComposerRows(
-                    open: _open,
-                    onRestWidthChanged: _onRestWidthChanged,
-                    // A new line grows the glass here: opening is its own motion, with no
-                    // second one chasing it.
-                    text: SmoothSize(
-                      duration: AppMotion.of(context, AppMotion.quick),
-                      curve: AppMotion.std,
-                      alignment: Alignment.bottomCenter,
-                      child: field,
-                    ),
-                    leading: leadingKey ?? const SizedBox.shrink(),
-                    footer: dictating
-                        ? const SizedBox.shrink()
-                        : FadeTransition(
-                            opacity: _footerFade,
-                            child: Listener(
-                              behavior: HitTestBehavior.translucent,
-                              onPointerDown: (_) => _clearHiddenKeyboardFocus(),
-                              child: footer,
-                            ),
-                          ),
-                    // Exactly a key tall, whatever sits beside the key: the row's height is
-                    // what keeps the gaps around it even.
-                    trailing: SizedBox(
-                      height: _keySize,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          accessorySlot,
-                          sendKey,
-                        ],
+            // 输入区始终放在 _ComposerRows 里:footers 出现或消失时只换
+            // footer 子项,输入框不再跨父迁移(GlobalKey 重挂会破坏
+            // EditableText 的依赖关系)。footer 为空时 open 恒为 0,保持单行。
+            final row = _ComposerRows(
+              open: footer == null ? kAlwaysDismissedAnimation : _open,
+              onRestWidthChanged: footer == null ? null : _onRestWidthChanged,
+              text: field,
+              leading: leadingKey ?? const SizedBox.shrink(),
+              footer: footer == null || dictating
+                  ? const SizedBox.shrink()
+                  : FadeTransition(
+                      opacity: _footerFade,
+                      child: Listener(
+                        behavior: HitTestBehavior.translucent,
+                        onPointerDown: (_) => _clearHiddenKeyboardFocus(),
+                        child: footer,
                       ),
                     ),
-                  );
+              // Exactly a key tall, whatever sits beside the key: the row's height is
+              // what keeps the gaps around it even.
+              trailing: SizedBox(
+                height: _keySize,
+                child: Row(mainAxisSize: MainAxisSize.min, children: [accessorySlot, sendKey]),
+              ),
+            );
             if (widget.modeLabel case final label?) _lastModeLabel = label;
             // The tray unfolds above the text and folds away again: the
             // glass grows and shrinks, the text row never jumps.
@@ -734,15 +713,12 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
                 ),
                 // A new line grows the glass instead of popping it: anchored
                 // at the bottom, where the caret and the keys stay put.
-                if (footer != null)
-                  row
-                else
-                  SmoothSize(
-                    duration: AppMotion.of(context, AppMotion.quick),
-                    curve: AppMotion.std,
-                    alignment: Alignment.bottomCenter,
-                    child: row,
-                  ),
+                SmoothSize(
+                  duration: AppMotion.of(context, AppMotion.quick),
+                  curve: AppMotion.std,
+                  alignment: Alignment.bottomCenter,
+                  child: row,
+                ),
               ],
             );
             final padded = Padding(
@@ -773,9 +749,8 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
                                 ? buildVoiceBeam(closedBeamRadius)
                                 : AnimatedBuilder(
                                     animation: _open,
-                                    builder: (_, _) => buildVoiceBeam(
-                                      ui.lerpDouble(closedBeamRadius, openedBeamRadius, _open.value)!,
-                                    ),
+                                    builder: (_, _) =>
+                                        buildVoiceBeam(ui.lerpDouble(closedBeamRadius, openedBeamRadius, _open.value)!),
                                   ),
                           ),
                         ),
