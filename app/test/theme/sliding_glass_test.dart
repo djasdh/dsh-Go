@@ -67,7 +67,7 @@ Future<void> _mount(
   bool highContrast = false,
 }) => tester.pumpWidget(
   MaterialApp(
-    theme: theme ?? buildLightTheme(),
+    theme: theme ?? _glassLight(),
     builder: (context, child) => MediaQuery(
       data: MediaQuery.of(context).copyWith(disableAnimations: reduced, highContrast: highContrast),
       child: child!,
@@ -89,13 +89,18 @@ RenderBackdropFilter _filter(WidgetTester tester) => tester.renderObject(find.by
 
 double _settled(WidgetTester tester) => tester.widget<GlassSurface>(find.byType(GlassSurface)).settled!;
 
+// 默认外观是新拟物(无模糊);这些用例验证的是玻璃面板的模糊/降级,
+// 显式用玻璃主题包保持原语义。
+ThemeData _glassLight() => buildLightTheme(themePack: ThemePack.bambooCeladon);
+ThemeData _glassDark() => buildDarkTheme(themePack: ThemePack.bambooCeladon);
+
 Color _fill(WidgetTester tester) {
   final box = find.descendant(of: find.byType(GlassSurface), matching: find.byType(DecoratedBox)).first;
   return (tester.widget<DecoratedBox>(box).decoration as ShapeDecoration).color!;
 }
 
 void main() {
-  for (final theme in [buildLightTheme(), buildDarkTheme()]) {
+  for (final theme in [_glassLight(), _glassDark()]) {
     testWidgets('closing immediately stops sampling behind an opaque fill: ${theme.brightness}', (tester) async {
       final motion = _Motion(vsync: tester, value: 1);
       addTearDown(motion.dispose);
@@ -223,7 +228,7 @@ void main() {
     testWidgets('disabled blur does not create a filter: highContrast=$highContrast', (tester) async {
       final motion = _Motion(vsync: tester, value: 1);
       addTearDown(motion.dispose);
-      final theme = buildLightTheme();
+      final theme = _glassLight();
       await _mount(
         tester,
         motion,

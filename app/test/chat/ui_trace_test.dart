@@ -14,6 +14,8 @@ void main() {
         const Scaffold(
           body: GlassSurface(tier: GlassTier.chrome, child: SizedBox(width: 100, height: 100)),
         ),
+        // 默认外观是新拟物;这条验证玻璃的降级,显式用玻璃主题包。
+        themePack: ThemePack.bambooCeladon,
       ),
     );
     expect(find.byType(BackdropFilter), uiTraceNoBlur ? findsNothing : findsOneWidget);

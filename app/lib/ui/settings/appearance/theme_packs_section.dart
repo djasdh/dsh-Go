@@ -186,8 +186,10 @@ class _ThemePacksSectionState extends ConsumerState<ThemePacksSection> {
         ListPageRow(
           key: const ValueKey('theme-pack-default'),
           icon: AppIcons.theme,
-          title: english ? 'Mist Glass (Default)' : '晨雾玻璃（默认）',
-          subtitle: english ? 'Translucent glass chrome with ambient hue glow' : '半透明磨砂玻璃与柔和环境光晕',
+          title: english ? 'Soft Emboss (Default)' : '柔光浮雕（默认）',
+          subtitle: english
+              ? 'Tone-on-tone surfaces lit from the top left, no outlines'
+              : '同色表面 + 左上柔光的双光源阴影，无描边',
           trailing: activeId == null
               ? Icon(AppIcons.selected, size: 18, color: Theme.of(context).colorScheme.primary)
               : null,

@@ -11,7 +11,6 @@ void main() {
     final surfaces = theme.extension<DshSurfaces>()!;
     // An opaque card as it sits on the page, and the opaque sheet.
     final card = Color.alphaBlend(surfaces.card.fill, surfaces.backdropTop);
-    final sheet = surfaces.sheet.fallbackFill;
 
     test('switch: one light knob, accent track on, visible track off, faded when disabled: '
         '${theme.brightness}', () {
@@ -48,16 +47,13 @@ void main() {
       expect(sw.thumbColor!.resolve(offDisabled)!.a, lessThan(knob.a));
     });
 
-    test('outlined button: border visible on cards and sheets, halved when disabled: '
-        '${theme.brightness}', () {
-      final side = theme.outlinedButtonTheme.style!.side!;
-      final border = side.resolve({})!.color;
-      for (final ground in [card, sheet]) {
-        final ratio = contrastRatio(Color.alphaBlend(border, ground), ground);
-        expect(ratio, greaterThan(1.35), reason: 'visible on $ground');
-        expect(ratio, lessThan(2.2), reason: 'still quieter than a field outline');
-      }
-      expect(side.resolve({WidgetState.disabled})!.color.a, closeTo(border.a / 2, 0.01));
+    test('outlined button: soft same-tone fill, no border: ${theme.brightness}', () {
+      final style = theme.outlinedButtonTheme.style!;
+      // 新拟物默认外观:次按钮不再描边,和卡片同色,靠投影浮起。
+      expect(style.side!.resolve({}), BorderSide.none);
+      expect(style.side!.resolve({WidgetState.disabled}), BorderSide.none);
+      expect(style.backgroundColor!.resolve({}), surfaces.backdropTop);
+      expect(style.elevation!.resolve({}), 2);
     });
   }
 

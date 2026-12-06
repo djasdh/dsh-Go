@@ -567,6 +567,51 @@ DshSurfaces applyThemePackSurfaces(
           ),
         ],
       );
+    case ThemeSurfacePreset.neumorph:
+      // 新拟物(软 UI):表面与页面同色调,页面暗一档,靠左上亮影和右下暗影
+      // 浮起,不描边、不模糊、不加高光边。
+      final fill = top;
+      final page = Color.lerp(top, Colors.black, isDark ? 0.15 : 0.04)!;
+      final shadowColor = isDark ? Colors.black : const Color(0xFFA3B1C6);
+      final softShadows = [
+        BoxShadow(
+          color: shadowColor.withValues(alpha: isDark ? 0.55 : 0.40),
+          blurRadius: isDark ? 16 : 13,
+          offset: Offset(isDark ? 6 : 5, isDark ? 6 : 5),
+        ),
+        BoxShadow(
+          color: Colors.white.withValues(alpha: isDark ? 0.09 : 0.35),
+          blurRadius: isDark ? 12 : 9,
+          offset: Offset(isDark ? -5 : -4, isDark ? -5 : -4),
+        ),
+      ];
+      final pillShadows = [
+        BoxShadow(
+          color: shadowColor.withValues(alpha: isDark ? 0.45 : 0.30),
+          blurRadius: isDark ? 8 : 7,
+          offset: const Offset(3, 3),
+        ),
+        BoxShadow(
+          color: Colors.white.withValues(alpha: isDark ? 0.07 : 0.25),
+          blurRadius: isDark ? 6 : 5,
+          offset: const Offset(-2, -2),
+        ),
+      ];
+      GlassStyle layer(List<BoxShadow> shadows) => GlassStyle(
+        fill: fill,
+        fallbackFill: fill,
+        hairline: Colors.transparent,
+        hairlineWidth: 0,
+        rim: Colors.transparent,
+        blurSigma: 0,
+        shadows: shadows,
+      );
+      chrome = layer(softShadows);
+      sheet = layer(softShadows);
+      card = layer(softShadows);
+      pill = layer(pillShadows);
+      top = page;
+      bottom = page;
   }
 
   GlassStyle tuneTier(GlassStyle style, {double? blur, double? fillOpacity}) {

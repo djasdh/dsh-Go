@@ -44,11 +44,15 @@ ThemeData buildLightTheme({
 }) => _build(
   applyThemePackScheme(DshPalette.lightScheme(accent), themePack),
   applyThemePackColors(DshColors.forAccent(Brightness.light, accent), themePack, Brightness.light),
-  applyThemePackSurfaces(
-    DshSurfaces.light(accent, blurEnabled: glassBlur),
+  _surfacesFor(
+    applyThemePackSurfaces(
+      DshSurfaces.light(accent, blurEnabled: glassBlur),
+      themePack,
+      Brightness.light,
+      blurEnabled: glassBlur,
+    ),
     themePack,
     Brightness.light,
-    blurEnabled: glassBlur,
   ),
   accent,
   glyphLocale,
@@ -70,11 +74,15 @@ ThemeData buildDarkTheme({
 }) => _build(
   applyThemePackScheme(DshPalette.darkScheme(accent), themePack),
   applyThemePackColors(DshColors.forAccent(Brightness.dark, accent), themePack, Brightness.dark),
-  applyThemePackSurfaces(
-    DshSurfaces.dark(accent, blurEnabled: glassBlur),
+  _surfacesFor(
+    applyThemePackSurfaces(
+      DshSurfaces.dark(accent, blurEnabled: glassBlur),
+      themePack,
+      Brightness.dark,
+      blurEnabled: glassBlur,
+    ),
     themePack,
     Brightness.dark,
-    blurEnabled: glassBlur,
   ),
   accent,
   glyphLocale,
@@ -84,8 +92,48 @@ ThemeData buildDarkTheme({
   loadedFonts,
 );
 
+/// 默认外观(未选主题包)的新拟物(软 UI)材质:表面与页面同色,靠上亮下暗
+/// 的双光源阴影分层,不描边、不模糊。内阴影画不出来,Material 控件在
+/// [_build] 里用右下暗影近似。
+DshSurfaces _softSurfaces(DshSurfaces base, Brightness brightness) {
+  final dark = brightness == Brightness.dark;
+  // 背景比表面暗一档,表面才浮得起来;色差和阴影都收着来,别做成飘在空中的卡片。
+  final page = Color.lerp(base.backdropTop, Colors.black, dark ? 0.15 : 0.04)!;
+  final fill = base.backdropTop;
+  final ink = dark ? Colors.black : const Color(0xFFA3B1C6);
+  final large = <BoxShadow>[
+    BoxShadow(color: ink.withValues(alpha: dark ? 0.55 : 0.40), blurRadius: dark ? 16 : 13, offset: Offset(dark ? 6 : 5, dark ? 6 : 5)),
+    BoxShadow(color: Colors.white.withValues(alpha: dark ? 0.09 : 0.35), blurRadius: dark ? 12 : 9, offset: Offset(dark ? -5 : -4, dark ? -5 : -4)),
+  ];
+  final small = <BoxShadow>[
+    BoxShadow(color: ink.withValues(alpha: dark ? 0.45 : 0.30), blurRadius: dark ? 8 : 7, offset: const Offset(3, 3)),
+    BoxShadow(color: Colors.white.withValues(alpha: dark ? 0.07 : 0.25), blurRadius: dark ? 6 : 5, offset: const Offset(-2, -2)),
+  ];
+  GlassStyle tier(List<BoxShadow> shadows) => GlassStyle(
+    fill: fill,
+    fallbackFill: fill,
+    hairline: Colors.transparent,
+    hairlineWidth: 0,
+    rim: Colors.transparent,
+    blurSigma: 0,
+    shadows: shadows,
+  );
+  return base.copyWith(
+    backdropTop: page,
+    backdropBottom: page,
+    glowPrimary: Colors.transparent,
+    glowSecondary: Colors.transparent,
+    chrome: tier(large),
+    sheet: tier(large),
+    card: tier(large),
+    pill: tier(small),
+  );
+}
+
+DshSurfaces _surfacesFor(DshSurfaces surfaces, ThemePack? pack, Brightness brightness) =>
+    pack == null ? _softSurfaces(surfaces, brightness) : surfaces;
+
 /// 边到边(edge-to-edge)的系统栏样式:状态栏、导航栏全透明,图标随明暗。
-///
 /// 自绘顶栏的页面(聊天页没有 AppBar)要自己包一层
 /// `AnnotatedRegion<SystemUiOverlayStyle>(value: dshSystemOverlay(...))`,
 /// 并在 `main()` 里 `SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge)`。
@@ -151,27 +199,38 @@ ThemeData _build(
   ).apply(bodyColor: scheme.onSurface, displayColor: scheme.onSurface);
   final textTheme = applyThemePackTypography(baseTextTheme, themePack, loadedFonts);
   final themeStyle = buildDshThemeStyle(themePack, scheme.brightness, loadedFonts);
-  final rSm = themePack == null ? AppShape.sm : themeStyle.scaleRadius(AppShape.sm);
-  final rMd = themePack == null ? AppShape.md : themeStyle.scaleRadius(AppShape.md);
-  final rXl = themePack == null ? AppShape.xl : themeStyle.scaleRadius(AppShape.xl);
-  final radiusMd = themePack == null ? AppShape.radiusMd : BorderRadius.all(Radius.circular(rMd));
-  final borderW = themePack == null ? 0.5 : themeStyle.borderWidth;
-  final cardBorder = themePack == null ? AppShape.card : SquircleBorder(borderRadius: radiusMd);
-  final sheetBorder = themePack == null
-      ? AppShape.sheet
+  // 新拟物(软 UI):所有表面与页面同色,靠上亮下暗的双光源阴影分层。
+  // 默认外观就是它(未选主题包时,见 _surfacesFor),主题包里的 neumorph
+  // 预设是同一套材质。Material 组件只支持单侧阴影,这里用右下暗影近似,
+  // 至少保住"凸起"的读感。
+  final neumorph = themePack == null || themePack.surfaces.preset == ThemeSurfacePreset.neumorph;
+  final rSm = neumorph ? 16.0 : themeStyle.scaleRadius(AppShape.sm);
+  final rMd = neumorph ? 20.0 : themeStyle.scaleRadius(AppShape.md);
+  final rXl = neumorph ? 28.0 : themeStyle.scaleRadius(AppShape.xl);
+  final radiusMd = BorderRadius.all(Radius.circular(rMd));
+  final borderW = themeStyle.borderWidth;
+  final cardBorder = neumorph ? themeStyle.shapeFor(radiusMd) : SquircleBorder(borderRadius: radiusMd);
+  final sheetBorder = neumorph
+      ? const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28)))
       : SquircleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(rXl)));
-  // 输入框 / Chip 的填充:与卡片玻璃同值,保证"表单是长在页面上的"。
-  final fieldFill = surfaces.card.fallbackFill;
+  final shadowInk = isDark ? const Color(0xFF000000) : const Color(0xFFA3B1C6);
+  final neumorphShadow = shadowInk.withValues(alpha: isDark ? 0.55 : 0.45);
+  // 输入框 / Chip 的填充:非新拟物与卡片玻璃同值;新拟物用比页面更暗的
+  // 凹槽色,否则同色填充 + 无描边的输入框在页面上看不见。
+  final fieldFill = neumorph ? surfaces.backdropTop : surfaces.card.fallbackFill;
   // 弹出层(对话框、菜单)用不透明面:它们压在遮罩上,不需要也不应该透。
-  final popupFill = isDark ? scheme.surfaceContainerHigh : scheme.surfaceContainerLowest;
+  final popupFill = neumorph
+      ? surfaces.sheet.fallbackFill
+      : (isDark ? scheme.surfaceContainerHigh : scheme.surfaceContainerLowest);
 
   return ThemeData(
     useMaterial3: true,
     adaptations: const [_SwitchAdaptation()],
     platform: themePlatformFor(Platform.operatingSystem),
     colorScheme: scheme,
-    scaffoldBackgroundColor: scheme.surface,
-    canvasColor: scheme.surface,
+    scaffoldBackgroundColor: neumorph ? surfaces.backdropTop : scheme.surface,
+    canvasColor: neumorph ? surfaces.backdropTop : scheme.surface,
+    shadowColor: neumorph ? neumorphShadow : scheme.shadow,
     textTheme: textTheme,
     extensions: [colors, surfaces, themeStyle],
     pageTransitionsTheme: transitions,
@@ -205,24 +264,24 @@ ThemeData _build(
       elevation: 0,
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
-      shape: themePack == null
-          ? AppShape.outlined(hairline, radius: rMd, width: borderW)
+      shape: neumorph
+          ? themeStyle.cardShape()
           : themeStyle.cardShape(hairline, borderW),
     ),
 
     // 输入框:长在页面上的玻璃片。描边用 outline(≥ 3:1,WCAG 1.4.11),
-    // 聚焦时换主色。
+    // 聚焦时换主色。新拟物下没有描边,靠同色填充和阴影读作一块软凹槽。
     inputDecorationTheme: InputDecorationThemeData(
       filled: true,
       fillColor: fieldFill,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       border: OutlineInputBorder(
         borderRadius: radiusMd,
-        borderSide: BorderSide(color: scheme.outline),
+        borderSide: neumorph ? BorderSide.none : BorderSide(color: scheme.outline),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: radiusMd,
-        borderSide: BorderSide(color: scheme.outline),
+        borderSide: neumorph ? BorderSide.none : BorderSide(color: scheme.outline),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: radiusMd,
@@ -230,7 +289,7 @@ ThemeData _build(
       ),
       disabledBorder: OutlineInputBorder(
         borderRadius: radiusMd,
-        borderSide: BorderSide(color: hairline),
+        borderSide: neumorph ? BorderSide.none : BorderSide(color: hairline),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: radiusMd,
@@ -257,7 +316,8 @@ ThemeData _build(
           FilledButton.styleFrom(
             minimumSize: const Size(64, 50),
             padding: const EdgeInsets.symmetric(horizontal: 24),
-            elevation: 0,
+            elevation: neumorph ? 2 : 0,
+            shadowColor: neumorph ? neumorphShadow : null,
             shape: cardBorder,
             textStyle: textTheme.labelLarge?.copyWith(fontSize: 15),
           ),
@@ -267,10 +327,13 @@ ThemeData _build(
       style: ElevatedButton.styleFrom(
         minimumSize: const Size(64, 50),
         padding: const EdgeInsets.symmetric(horizontal: 24),
-        elevation: 0,
+        elevation: neumorph ? 2 : 0,
+        shadowColor: neumorph ? neumorphShadow : null,
         backgroundColor: fieldFill,
         foregroundColor: scheme.onSurface,
-        shape: AppShape.outlined(hairline, radius: rMd, width: themePack == null ? 1 : borderW),
+        shape: neumorph
+            ? cardBorder
+            : AppShape.outlined(hairline, radius: rMd, width: borderW),
         textStyle: textTheme.labelLarge?.copyWith(fontSize: 15),
       ),
     ),
@@ -283,14 +346,19 @@ ThemeData _build(
             minimumSize: const Size(64, 50),
             padding: const EdgeInsets.symmetric(horizontal: 22),
             foregroundColor: scheme.onSurface,
+            backgroundColor: neumorph ? fieldFill : null,
+            elevation: neumorph ? 2 : 0,
+            shadowColor: neumorph ? neumorphShadow : null,
             shape: cardBorder,
             textStyle: textTheme.labelLarge?.copyWith(fontSize: 15),
           ).copyWith(
-            side: WidgetStateProperty.resolveWith(
-              (states) => BorderSide(
-                color: scheme.outline.withValues(alpha: states.contains(WidgetState.disabled) ? 0.2 : 0.4),
-              ),
-            ),
+            side: neumorph
+                ? const WidgetStatePropertyAll(BorderSide.none)
+                : WidgetStateProperty.resolveWith(
+                    (states) => BorderSide(
+                      color: scheme.outline.withValues(alpha: states.contains(WidgetState.disabled) ? 0.2 : 0.4),
+                    ),
+                  ),
           ),
     ),
 
@@ -309,7 +377,7 @@ ThemeData _build(
 
     chipTheme: ChipThemeData(
       shape: Squircle.border(rSm),
-      side: BorderSide(color: hairline),
+      side: neumorph ? BorderSide.none : BorderSide(color: hairline),
       backgroundColor: fieldFill,
       selectedColor: scheme.primaryContainer,
       checkmarkColor: scheme.onPrimaryContainer,
@@ -324,7 +392,7 @@ ThemeData _build(
         selectedBackgroundColor: scheme.primaryContainer,
         selectedForegroundColor: scheme.onPrimaryContainer,
         foregroundColor: scheme.onSurfaceVariant,
-        side: BorderSide(color: hairline),
+        side: neumorph ? BorderSide.none : BorderSide(color: hairline),
         minimumSize: const Size(0, 44),
         shape: Squircle.border(AppShape.sm),
       ),
@@ -334,7 +402,9 @@ ThemeData _build(
       elevation: const WidgetStatePropertyAll(0),
       backgroundColor: WidgetStatePropertyAll(fieldFill),
       surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
-      shape: WidgetStatePropertyAll(AppShape.outlined(hairline, radius: AppShape.md)),
+      shape: WidgetStatePropertyAll(
+        neumorph ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(rMd)) : AppShape.outlined(hairline, radius: AppShape.md),
+      ),
       padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 16)),
       hintStyle: WidgetStatePropertyAll(textTheme.bodyLarge?.copyWith(color: colors.textTertiary)),
       constraints: const BoxConstraints(minHeight: 48),
@@ -364,11 +434,14 @@ ThemeData _build(
     dialogTheme: DialogThemeData(
       // Material's 560 cap: a confirm keeps its shape on a tablet.
       constraints: const BoxConstraints(minWidth: 280, maxWidth: 560),
-      elevation: 0,
+      elevation: neumorph ? 6 : 0,
+      shadowColor: neumorph ? neumorphShadow : null,
       backgroundColor: popupFill,
       surfaceTintColor: Colors.transparent,
       barrierColor: surfaces.scrim,
-      shape: AppShape.outlined(hairline, radius: rXl, width: borderW),
+      shape: neumorph
+          ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(rXl))
+          : AppShape.outlined(hairline, radius: rXl, width: borderW),
       titleTextStyle: textTheme.headlineSmall,
       contentTextStyle: textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
     ),
@@ -379,8 +452,8 @@ ThemeData _build(
       backgroundColor: surfaces.sheet.fallbackFill,
       modalBackgroundColor: surfaces.sheet.fallbackFill,
       surfaceTintColor: Colors.transparent,
-      elevation: 0,
-      modalElevation: 0,
+      elevation: neumorph ? 8 : 0,
+      modalElevation: neumorph ? 8 : 0,
       modalBarrierColor: surfaces.scrim,
       dragHandleColor: scheme.onSurfaceVariant.withValues(alpha: 0.35),
       dragHandleSize: const Size(36, 4),
@@ -416,9 +489,11 @@ ThemeData _build(
     popupMenuTheme: PopupMenuThemeData(
       color: popupFill,
       surfaceTintColor: Colors.transparent,
-      elevation: 2,
-      shadowColor: scheme.shadow.withValues(alpha: 0.5),
-      shape: AppShape.outlined(hairline, radius: rMd, width: borderW),
+      elevation: neumorph ? 6 : 2,
+      shadowColor: neumorph ? neumorphShadow : scheme.shadow.withValues(alpha: 0.5),
+      shape: neumorph
+          ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(rMd))
+          : AppShape.outlined(hairline, radius: rMd, width: borderW),
       textStyle: textTheme.bodyMedium,
     ),
 
@@ -426,9 +501,13 @@ ThemeData _build(
       style: MenuStyle(
         backgroundColor: WidgetStatePropertyAll(popupFill),
         surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
-        elevation: const WidgetStatePropertyAll(2),
-        shadowColor: WidgetStatePropertyAll(scheme.shadow.withValues(alpha: 0.5)),
-        shape: WidgetStatePropertyAll(AppShape.outlined(hairline, radius: rMd, width: borderW)),
+        elevation: WidgetStatePropertyAll(neumorph ? 6 : 2),
+        shadowColor: WidgetStatePropertyAll(neumorph ? neumorphShadow : scheme.shadow.withValues(alpha: 0.5)),
+        shape: WidgetStatePropertyAll(
+          neumorph
+              ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(rMd))
+              : AppShape.outlined(hairline, radius: rMd, width: borderW),
+        ),
       ),
     ),
 
@@ -444,12 +523,12 @@ ThemeData _build(
     ),
 
     floatingActionButtonTheme: FloatingActionButtonThemeData(
-      elevation: 0,
-      focusElevation: 0,
-      hoverElevation: 0,
-      highlightElevation: 0,
-      backgroundColor: scheme.primary,
-      foregroundColor: scheme.onPrimary,
+      elevation: neumorph ? 3 : 0,
+      focusElevation: neumorph ? 3 : 0,
+      hoverElevation: neumorph ? 3 : 0,
+      highlightElevation: neumorph ? 2 : 0,
+      backgroundColor: neumorph ? surfaces.card.fill : scheme.primary,
+      foregroundColor: neumorph ? scheme.onSurface : scheme.onPrimary,
       shape: AppShape.bubble,
     ),
 
@@ -500,6 +579,57 @@ ThemeData _build(
       labelStyle: textTheme.titleSmall,
       unselectedLabelStyle: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w400),
     ),
+
+    // 没设全局主题的三类控件,新拟物下补上同色底 + 主色选中态,避免掉回
+    // Material 默认的紫色系。
+    sliderTheme: neumorph
+        ? SliderThemeData(
+            trackHeight: 6,
+            activeTrackColor: scheme.primary,
+            inactiveTrackColor: scheme.primary.withValues(alpha: 0.12),
+            thumbColor: surfaces.card.fill,
+            overlayColor: scheme.primary.withValues(alpha: 0.08),
+            thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 9, elevation: 4),
+          )
+        : null,
+    checkboxTheme: neumorph
+        ? CheckboxThemeData(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+            side: WidgetStateBorderSide.resolveWith(
+              (states) => BorderSide(
+                color: states.contains(WidgetState.disabled)
+                    ? scheme.onSurface.withValues(alpha: 0.12)
+                    : states.contains(WidgetState.error)
+                    ? scheme.error
+                    : scheme.outline,
+                width: 1.5,
+              ),
+            ),
+            fillColor: WidgetStateProperty.resolveWith((states) {
+              if (states.contains(WidgetState.disabled)) {
+                return states.contains(WidgetState.selected)
+                    ? scheme.onSurface.withValues(alpha: 0.12)
+                    : Colors.transparent;
+              }
+              if (states.contains(WidgetState.error)) return scheme.error;
+              return states.contains(WidgetState.selected) ? scheme.primary : Colors.transparent;
+            }),
+            checkColor: WidgetStatePropertyAll(scheme.onPrimary),
+          )
+        : null,
+    radioTheme: neumorph
+        ? RadioThemeData(
+            fillColor: WidgetStateProperty.resolveWith((states) {
+              if (states.contains(WidgetState.disabled)) {
+                return states.contains(WidgetState.selected)
+                    ? scheme.onSurface.withValues(alpha: 0.12)
+                    : scheme.onSurface.withValues(alpha: 0.38);
+              }
+              if (states.contains(WidgetState.error)) return scheme.error;
+              return states.contains(WidgetState.selected) ? scheme.primary : scheme.outline;
+            }),
+          )
+        : null,
 
     // iOS 式开关:两态都是同一颗浅色圆钮;开 = 主色轨道,关 = 看得见的
     // 中性轨道。禁用不另起配色,整颗淡下去,和"关"一眼分开。

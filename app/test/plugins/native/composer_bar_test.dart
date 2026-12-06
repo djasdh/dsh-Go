@@ -7,6 +7,7 @@
 import 'dart:async';
 
 import 'package:dsh_app/state/android_features.dart';
+import 'package:dsh_app/themes/theme_pack.dart';
 import 'package:dsh_app/plugins/native/native_model.dart';
 import 'package:dsh_app/plugins/native/native_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
@@ -46,6 +47,8 @@ Widget bar(
 }) {
   final host = composer ?? FakeComposer(sessionId: sessionId);
   return testApp(
+    // 半透明胶囊是玻璃语义;默认新拟物不透明,显式用玻璃主题包。
+    themePack: ThemePack.bambooCeladon,
     Scaffold(
       backgroundColor: Colors.transparent,
       body: withComposer(

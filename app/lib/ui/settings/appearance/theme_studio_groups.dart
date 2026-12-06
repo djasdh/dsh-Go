@@ -439,6 +439,7 @@ class StudioSurfaceGroup extends _Group {
             (ThemeSurfacePreset.elevated, _t('浮雕卡片', 'Elevated')),
             (ThemeSurfacePreset.flat, _t('纯平', 'Flat')),
             (ThemeSurfacePreset.outlined, _t('线框', 'Outlined')),
+            (ThemeSurfacePreset.neumorph, _t('新拟物', 'Neumorphic')),
           ],
           value: s.preset,
           onChanged: c.setPreset,

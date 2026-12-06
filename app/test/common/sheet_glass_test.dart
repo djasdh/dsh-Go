@@ -32,7 +32,9 @@ class _CountedState extends State<_Counted> {
 Future<void> _open(WidgetTester tester, Widget Function(BuildContext) builder) async {
   await tester.pumpWidget(
     MaterialApp(
-      theme: buildLightTheme(),
+      // 默认外观是新拟物(无模糊);这些用例验证玻璃弹层的模糊/降级,
+      // 显式用玻璃主题包保持原语义。
+      theme: buildLightTheme(themePack: ThemePack.bambooCeladon),
       home: Builder(
         builder: (context) => Scaffold(
           body: TextButton(

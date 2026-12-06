@@ -141,7 +141,7 @@ it('accepts the theme seam fields and rejects out-of-range values, unknown enums
   }, [['rain.gif', gif], ['bot.webp', webp], ['me.png', png(4, 4)]])()).toMatchObject({ files: 4 });
 
   expect(theme({
-    surfaces: { preset: 'elevated', backdropGradient: 'radial', pattern: 'waves' },
+    surfaces: { preset: 'neumorph', backdropGradient: 'radial', pattern: 'waves' },
     shapes: { bubbleMaxWidth: 0.75 },
     components: { userBubbleStyle: 'gradient', assistantStyle: 'glass', turnDivider: 'fade' },
   })()).toMatchObject({ files: 1 });

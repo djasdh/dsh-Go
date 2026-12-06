@@ -177,7 +177,7 @@ export function validateTheme(bytes: Uint8Array, meta: SubmissionMeta): PackSumm
   if (pack.surfaces !== undefined) {
     need(record(pack.surfaces), 'theme_schema');
     checkThemeKeys(pack.surfaces, THEME_SURFACE_KEYS);
-    checkThemeEnum(pack.surfaces.preset, ['glass', 'paper', 'flat', 'outlined', 'elevated']);
+    checkThemeEnum(pack.surfaces.preset, ['glass', 'paper', 'flat', 'outlined', 'elevated', 'neumorph']);
     checkThemeNum(pack.surfaces.chromeBlur, 0, 40);
     checkThemeNum(pack.surfaces.sheetBlur, 0, 40);
     checkThemeNum(pack.surfaces.cardOpacity, 0, 1);

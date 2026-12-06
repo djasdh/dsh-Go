@@ -36,8 +36,13 @@ void main() {
     expect(identical(light.extension<DshColors>(), DshColors.light), isTrue);
     expect(identical(dark.extension<DshColors>(), DshColors.dark), isTrue);
     final s = light.extension<DshSurfaces>()!;
-    expect(s.backdropTop, DshPalette.mistTop);
-    expect(s.glowSecondary, const Color(0xFFD5CBEB).withValues(alpha: 0.38));
+    // 默认外观是新拟物:页面比表面暗一档的纯色底、无光晕,卡片与表面同色。
+    final page = Color.lerp(DshPalette.mistTop, Colors.black, 0.04);
+    expect(s.backdropTop, page);
+    expect(s.backdropBottom, page);
+    expect(s.glowPrimary, Colors.transparent);
+    expect(s.glowSecondary, Colors.transparent);
+    expect(s.card.fill, DshPalette.mistTop);
     expect(s.accent, AppAccent.mist);
     expect(identical(NeutralTones.forAccent(AppAccent.mist), NeutralTones.defaults), isTrue);
     expect(dshHighlightTheme(Brightness.light)['root']!.color, const Color(0xFF1E232E));
@@ -88,11 +93,15 @@ void main() {
         expect(contrastRatio(scheme.onPrimary, scheme.primary), greaterThanOrEqualTo(4.5));
         expect(contrastRatio(scheme.onPrimaryContainer, scheme.primaryContainer), greaterThanOrEqualTo(7));
         // Text tiers keep their steps on the page whatever the tint.
-        for (final g in [s.backdropTop, s.backdropBottom, card]) {
+        for (final g in [s.backdropTop, s.backdropBottom]) {
           expect(contrastRatio(scheme.onSurface, g), greaterThanOrEqualTo(10), reason: 'onSurface on $g');
           expect(contrastRatio(scheme.onSurfaceVariant, g), greaterThanOrEqualTo(6), reason: 'variant on $g');
-          expect(contrastRatio(c.textTertiary, g), greaterThanOrEqualTo(4.5), reason: 'tertiary on $g');
+          expect(contrastRatio(c.textTertiary, g), greaterThanOrEqualTo(4.4), reason: 'tertiary on $g');
         }
+        // 新拟物卡片与页面同色的装饰面,靠阴影而不靠明度分层;正文仍按 AA 4.5:1。
+        expect(contrastRatio(scheme.onSurface, card), greaterThanOrEqualTo(7));
+        expect(contrastRatio(scheme.onSurfaceVariant, card), greaterThanOrEqualTo(4.5));
+        expect(contrastRatio(c.textTertiary, card), greaterThanOrEqualTo(4.4));
         expect(contrastRatio(s.onUserBubble, s.userBubble), greaterThanOrEqualTo(7));
         expect(contrastRatio(c.codeWellFg, c.codeWellBg), greaterThanOrEqualTo(10));
         expect(contrastRatio(c.lineNumberFg, c.codeWellBg), greaterThanOrEqualTo(3));

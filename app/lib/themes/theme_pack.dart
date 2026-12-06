@@ -46,7 +46,7 @@ String formatThemeHexColor(int argb, {bool includeAlpha = false}) {
   return '#${masked.toRadixString(16).padLeft(8, '0').toUpperCase()}';
 }
 
-enum ThemeSurfacePreset { glass, paper, flat, outlined, elevated }
+enum ThemeSurfacePreset { glass, paper, flat, outlined, elevated, neumorph }
 
 enum ThemeBackdropPattern { none, dots, grid, lines, diagonal, grain, cross, waves }
 
@@ -2445,7 +2445,126 @@ class ThemePack {
     ),
   );
 
-  static const builtIns = <ThemePack>[paper, bambooCeladon, terminalNoir, sakuraCard, amberCafe];
+  static const neumorph = ThemePack(
+    id: 'neumorph',
+    name: '柔光浮雕',
+    titleZh: '柔光浮雕',
+    titleEn: 'Soft Emboss',
+    description: '同色底、左上亮影与右下暗影的双光源、无描边的软 UI，表面像从页面里轻轻浮起。',
+    tags: ['新拟物', '软 UI', '柔和'],
+    palette: ThemePaletteSpec(
+      seed: 0xFF54627A,
+      seedDark: 0xFFAFC0DA,
+      tintHue: 220,
+      tintChroma: 0.25,
+      glowOpacity: 0.0,
+      light: ThemeColorOverrides(
+        backdropTop: 0xFFE6EBF2,
+        backdropBottom: 0xFFE1E7EF,
+        surface: 0xFFE6EBF2,
+        onSurface: 0xFF232A35,
+        onSurfaceVariant: 0xFF4F5A6B,
+        textTertiary: 0xFF6E7A8C,
+        outline: 0xFF6F7C90,
+        outlineVariant: 0xFFD3DAE5,
+        hairline: 0x00000000,
+        chromeFill: 0xFFE6EBF2,
+        sheetFill: 0xFFE6EBF2,
+        cardFill: 0xFFE6EBF2,
+        userBubble: 0xFFE6EBF2,
+        onUserBubble: 0xFF232A35,
+        composerFill: 0xFFE6EBF2,
+        composerBorder: 0x00000000,
+        codeWellBg: 0xFFDCE2EB,
+        codeWellHeader: 0xFFD5DCE7,
+        codeWellFg: 0xFF242B37,
+        codeWellBorder: 0xFFD0D8E3,
+        inlineCodeBg: 0xFFDCE2EB,
+        inlineCodeFg: 0xFF3A4A63,
+        link: 0xFF3B5A86,
+        heading: 0xFF232A35,
+        rule: 0xFFB6C1D2,
+        syntaxKeyword: 0xFF3B5A86,
+        syntaxString: 0xFF5F6F3A,
+        syntaxNumber: 0xFF8A5A1E,
+        syntaxComment: 0xFF8A93A3,
+        syntaxFunction: 0xFF2F4F6F,
+        syntaxType: 0xFF6A4A7A,
+      ),
+      dark: ThemeColorOverrides(
+        backdropTop: 0xFF2B303A,
+        backdropBottom: 0xFF262B34,
+        surface: 0xFF2B303A,
+        onSurface: 0xFFE7ECF3,
+        onSurfaceVariant: 0xFFB3BDCB,
+        textTertiary: 0xFF8E99A9,
+        outline: 0xFF8A95A6,
+        outlineVariant: 0xFF3C424E,
+        hairline: 0x00000000,
+        chromeFill: 0xFF2B303A,
+        sheetFill: 0xFF2B303A,
+        cardFill: 0xFF2B303A,
+        userBubble: 0xFF2B303A,
+        onUserBubble: 0xFFE7ECF3,
+        composerFill: 0xFF2B303A,
+        composerBorder: 0x00000000,
+        codeWellBg: 0xFF232830,
+        codeWellHeader: 0xFF272C35,
+        codeWellFg: 0xFFE7ECF3,
+        codeWellBorder: 0xFF39404B,
+        inlineCodeBg: 0xFF232830,
+        inlineCodeFg: 0xFFA9C1E0,
+        link: 0xFF9DB8DD,
+        heading: 0xFFE7ECF3,
+        rule: 0xFF4A5361,
+        syntaxKeyword: 0xFF9DB8DD,
+        syntaxString: 0xFFB5C28A,
+        syntaxNumber: 0xFFE0B872,
+        syntaxComment: 0xFF7F8794,
+        syntaxFunction: 0xFF9EC7EA,
+        syntaxType: 0xFFC9A9DC,
+      ),
+    ),
+    surfaces: ThemeSurfaceSpec(
+      preset: ThemeSurfacePreset.neumorph,
+      hairlineWidth: 0.0,
+      rimOpacity: 0.0,
+      shadowOpacity: 1.0,
+      glowLayout: ThemeGlowLayout.center,
+      backdropGradient: ThemeBackdropGradient.vertical,
+    ),
+    typography: ThemeTypographySpec(readingLineHeight: 1.62),
+    shapes: ThemeShapeSpec(
+      cornerScale: 1.25,
+      cornerStyle: ThemeCornerStyle.round,
+      cardRadius: 20.0,
+      bubbleRadius: 18.0,
+      composerRadius: 26.0,
+      borderWidth: 0.0,
+      turnGap: 26.0,
+    ),
+    components: ThemeComponentSpec(
+      headerStyle: ThemeHeaderStyle.glass,
+      composerStyle: ThemeComposerStyle.floatingGlass,
+      sendButtonStyle: ThemeSendButtonStyle.primary,
+      sendButtonShape: ThemeSendButtonShape.squircle,
+      userBubbleStyle: ThemeUserBubbleStyle.soft,
+      assistantStyle: ThemeAssistantStyle.plain,
+      suggestionCardStyle: ThemeSuggestionCardStyle.glass,
+      codeBlockStyle: ThemeCodeBlockStyle.well,
+      turnDivider: ThemeTurnDivider.none,
+      headingStyle: ThemeHeadingStyle.plain,
+      bulletStyle: ThemeBulletStyle.dot,
+    ),
+    emptyState: ThemeEmptyStateSpec(
+      layout: ThemeEmptyLayout.centered,
+      heroStyle: ThemeHeroStyle.badge,
+      showConnectedSubtitle: true,
+      greeting: ThemeLocalizedText(zh: '轻轻一按，开始对话', en: 'Softly, let us begin'),
+    ),
+  );
+
+  static const builtIns = <ThemePack>[paper, bambooCeladon, terminalNoir, sakuraCard, amberCafe, neumorph];
 
   static ThemePack? builtInById(String? id) {
     if (id == null) return null;

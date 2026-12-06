@@ -634,6 +634,8 @@ void main() {
             ),
           ],
         ),
+        // 默认外观是新拟物;这条验证玻璃不模糊原生视图,显式用玻璃主题包。
+        themePack: ThemePack.bambooCeladon,
       ),
     );
     expect(find.byType(BackdropFilter), findsOneWidget, reason: 'the first one only');
@@ -652,6 +654,8 @@ void main() {
             borderRadius: BorderRadius.zero,
             child: const SizedBox.square(key: Key('inside'), dimension: 50),
           ),
+          // 默认外观是新拟物;滑动玻璃的模糊语义要玻璃主题包。
+          themePack: ThemePack.bambooCeladon,
         ),
       );
       double settled() => tester.widget<GlassSurface>(find.byType(GlassSurface)).settled!;

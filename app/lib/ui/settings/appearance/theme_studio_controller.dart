@@ -258,6 +258,7 @@ class ThemeStudioController extends ChangeNotifier {
       ThemeSurfacePreset.elevated,
       ThemeSurfacePreset.paper,
       ThemeSurfacePreset.outlined,
+      ThemeSurfacePreset.neumorph,
     ];
     const gradients = ThemeBackdropGradient.values;
     const patterns = [

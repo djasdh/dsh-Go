@@ -29,8 +29,10 @@ import '../../support/test_fonts.dart';
 
 export '../../support/test_fonts.dart' show cjkFamily, loadTestFonts;
 
-ThemeData testTheme(Brightness brightness) {
-  final base = brightness == Brightness.dark ? buildDarkTheme() : buildLightTheme();
+ThemeData testTheme(Brightness brightness, {ThemePack? themePack}) {
+  final base = brightness == Brightness.dark
+      ? buildDarkTheme(themePack: themePack)
+      : buildLightTheme(themePack: themePack);
   // The device resolves CJK through the system fallback chain; the test
   // engine only knows what was loaded, so name the fallback explicitly.
   return withTestFonts(base.copyWith(textTheme: base.textTheme.apply(fontFamilyFallback: const [cjkFamily])));
@@ -46,13 +48,18 @@ void usePhoneView(WidgetTester tester) {
   addTearDown(tester.view.reset);
 }
 
-Widget testApp(Widget home, {Brightness brightness = Brightness.light, List<Override> overrides = const []}) {
+Widget testApp(
+  Widget home, {
+  Brightness brightness = Brightness.light,
+  List<Override> overrides = const [],
+  ThemePack? themePack,
+}) {
   return ProviderScope(
     overrides: [accountWalletBalanceProvider.overrideWithValue(null), ...overrides],
     child: MaterialApp(
       debugShowCheckedModeBanner: false,
-      theme: testTheme(Brightness.light),
-      darkTheme: testTheme(Brightness.dark),
+      theme: testTheme(Brightness.light, themePack: themePack),
+      darkTheme: testTheme(Brightness.dark, themePack: themePack),
       themeMode: brightness == Brightness.dark ? ThemeMode.dark : ThemeMode.light,
       locale: const Locale('zh', 'CN'),
       supportedLocales: const [Locale('zh', 'CN'), Locale('en')],

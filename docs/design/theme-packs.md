@@ -90,7 +90,7 @@
 
 | 键 | 类型 / 范围 | 默认 | 说明 |
 |---|---|---|---|
-| `preset` | `glass` `paper` `flat` `outlined` | `glass` | 整体材质：毛玻璃、实心纸面、实心平面、线框 |
+| `preset` | `glass` `paper` `flat` `outlined` `neumorph` | `glass` | 整体材质：毛玻璃、实心纸面、实心平面、线框、新拟物软 UI |
 | `chromeBlur` | 0–40 | 预设值 | 顶栏和输入框这一层的模糊强度 |
 | `sheetBlur` | 0–40 | 预设值 | 底部面板的模糊强度 |
 | `cardOpacity` | 0–1 | 预设值 | 卡片填充的不透明度 |
@@ -190,7 +190,7 @@
 ## 8. extends：在内置主题上改
 
 `"extends"` 写一个内置主题的 id：`paper`（纸墨书卷）、`bamboo-celadon`（竹韵青瓷）、`terminal-noir`（极夜终端）、
-`sakura-card`（落樱手账）、`amber-cafe`（琥珀咖啡馆）。
+`sakura-card`（落樱手账）、`amber-cafe`（琥珀咖啡馆）、`neumorph`（柔光浮雕）。
 
 - 继承的是 §3–§7 这六个分区；`id`、`name`、简介、作者这些还是用你自己的。
 - 你写的字段盖在内置主题上面，对象逐层合并，没写的保持内置主题的值。

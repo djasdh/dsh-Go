@@ -239,7 +239,9 @@ void main() {
     testWidgets('a glass button scales what is on it, not the glass', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
-          theme: buildLightTheme(),
+          // 默认外观是新拟物(无模糊、无 BackdropFilter),这里显式用玻璃
+          // 主题包验证:按下时缩放的是内容,不是玻璃本身。
+          theme: buildLightTheme(themePack: ThemePack.bambooCeladon),
           home: Scaffold(
             body: Center(
               child: SizedBox(
