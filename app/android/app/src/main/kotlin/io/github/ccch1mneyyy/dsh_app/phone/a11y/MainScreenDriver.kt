@@ -1740,8 +1740,8 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
 
     private fun tapXY(a: PhoneAction.TapXY, gen: Long, allowed: () -> Boolean,
                       actionSourcesAllowed: (Set<String>) -> Boolean, coordinateAdmission: ((() -> Boolean) -> Boolean)?, deadline: ActionDeadline): ActionResult {
-        val snap = latest ?: observeQuiet() ?: return ActionResult(false, "没有可用的当前屏幕。")
-        val image = snap.image
+        val snap = latest
+        val image = snap?.image
         val point = image?.geometry?.toScreen(a.x, a.y) ?: (a.x to a.y)
         val end = if (a.gesture == PhoneAction.CoordinateGesture.SWIPE) {
             if (a.durationMs !in 100..2_000) return ActionResult(false, "滑动时长须为 100–2000 毫秒。") // l10n:keep
@@ -1749,8 +1749,8 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
             val y2 = a.y2 ?: return ActionResult(false, "滑动缺少终点。")
             image?.geometry?.toScreen(x2, y2) ?: (x2 to y2)
         } else null
-        val beforeImage: ImageObservation? = snap.image
-        val dispatchObservation: ScreenObservation = snap.observation
+        val beforeImage: ImageObservation? = snap?.image
+        val dispatchObservation: ScreenObservation? = snap?.observation
         if (cancelled(gen)) throw InterruptedException()
         val before = clock.count
         val admission = coordinateAdmission ?: { claim: () -> Boolean -> allowed() && claim() }

@@ -9,6 +9,7 @@ import 'package:dsh_app/phone/operator/phone_operator_model.dart';
 import 'package:dsh_app/phone/operator/phone_operator_progress.dart';
 import 'package:dsh_app/phone/operator/phone_operator_receipts.dart';
 import 'package:dsh_app/phone/operator/phone_operator_request_log.dart';
+import 'package:dsh_app/state/phone_operator_settings.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -104,7 +105,7 @@ void main() {
 
   test('optional dispatch metadata preserves the model request and native steps', () async {
     final bodies = <List<int>>[];
-    bridge = PhoneOperatorBridge(
+    bridge = PhoneOperatorBridge(engine: PhoneOperatorEngine.standard, 
       requestLog: log,
       loadModel: (_) async => model,
       clientFactory: () => MockClient((request) async {
@@ -144,7 +145,7 @@ void main() {
 
   test('hinted continuation keeps prior actions separate and only returns newly confirmed action names', () async {
     final inputs = <Map>[];
-    bridge = PhoneOperatorBridge(
+    bridge = PhoneOperatorBridge(engine: PhoneOperatorEngine.standard, 
       requestLog: log,
       loadModel: (_) async => model,
       clientFactory: () => MockClient((request) async {
@@ -174,7 +175,7 @@ void main() {
 
   test('an initial public handoff reports zero new actions for continuation', () async {
     const notice = '用户插话：「保留刚才的操作，先交还给我」';
-    bridge = PhoneOperatorBridge(
+    bridge = PhoneOperatorBridge(engine: PhoneOperatorEngine.standard, 
       requestLog: log,
       loadModel: (_) async => model,
       clientFactory: () => fail('an initial handoff must not request a model'),
@@ -242,7 +243,7 @@ void main() {
           },
         };
       });
-      bridge = PhoneOperatorBridge(requestLog: log, loadModel: (_) async => model,
+      bridge = PhoneOperatorBridge(engine: PhoneOperatorEngine.standard, requestLog: log, loadModel: (_) async => model,
         clientFactory: () => MockClient((request) async {
           requests.add(request.body);
           return response(switch (++rounds) {
@@ -294,7 +295,7 @@ void main() {
             },
           };
         });
-        bridge = PhoneOperatorBridge(
+        bridge = PhoneOperatorBridge(engine: PhoneOperatorEngine.standard, 
           requestLog: log,
           loadModel: (_) async => model,
           clientFactory: () => MockClient((_) async {
@@ -366,7 +367,7 @@ void main() {
         },
       };
     });
-    bridge = PhoneOperatorBridge(
+    bridge = PhoneOperatorBridge(engine: PhoneOperatorEngine.standard, 
       requestLog: log,
       loadModel: (_) async => model,
       clientFactory: () => MockClient((_) async => response('${jsonEncode(command)}\n{"do":"key","key":"home"}\n')),
@@ -407,7 +408,7 @@ void main() {
         },
       };
     });
-    bridge = PhoneOperatorBridge(
+    bridge = PhoneOperatorBridge(engine: PhoneOperatorEngine.standard, 
       requestLog: log,
       loadModel: (_) async => model,
       clientFactory: () => MockClient((_) async {
@@ -448,7 +449,7 @@ void main() {
       if (call.method == 'operatorStep') return {'text': page('s${++reads + 1}', 'Page $reads'), 'isError': false};
       return true;
     });
-    bridge = PhoneOperatorBridge(
+    bridge = PhoneOperatorBridge(engine: PhoneOperatorEngine.standard, 
       requestLog: log,
       loadModel: (_) async => model,
       clientFactory: () {
@@ -504,7 +505,7 @@ void main() {
       entered[index].complete();
       return replies[index].future;
     });
-    bridge = PhoneOperatorBridge(
+    bridge = PhoneOperatorBridge(engine: PhoneOperatorEngine.standard, 
       requestLog: log,
       progress: progress,
       loadModel: (_) async => model,
@@ -553,7 +554,7 @@ void main() {
     final events = <PhoneOperatorProgressEvent>[];
     final sub = progress.events.listen(events.add);
     addTearDown(sub.cancel);
-    bridge = PhoneOperatorBridge(
+    bridge = PhoneOperatorBridge(engine: PhoneOperatorEngine.standard, 
       requestLog: log,
       progress: progress,
       loadModel: (_) async => model,
@@ -590,7 +591,7 @@ void main() {
         },
       };
     });
-    bridge = PhoneOperatorBridge(
+    bridge = PhoneOperatorBridge(engine: PhoneOperatorEngine.standard, 
       requestLog: log,
       loadModel: (_) async => model,
       clientFactory: () => MockClient((_) async => response(
@@ -638,7 +639,7 @@ void main() {
         },
       };
     });
-    bridge = PhoneOperatorBridge(
+    bridge = PhoneOperatorBridge(engine: PhoneOperatorEngine.standard, 
       requestLog: log,
       loadModel: (_) async => model,
       clientFactory: () => MockClient((_) async {
@@ -718,7 +719,7 @@ void main() {
         },
       };
     });
-    bridge = PhoneOperatorBridge(
+    bridge = PhoneOperatorBridge(engine: PhoneOperatorEngine.standard, 
       requestLog: log,
       loadModel: (_) async => model,
       clientFactory: () => MockClient((request) async {
@@ -789,7 +790,7 @@ void main() {
         if (interjected) 'userInterjections': [message],
       };
     });
-    bridge = PhoneOperatorBridge(
+    bridge = PhoneOperatorBridge(engine: PhoneOperatorEngine.standard, 
       progress: progress,
       requestLog: log,
       loadModel: (_) async => model,
@@ -846,7 +847,7 @@ void main() {
             ? {'text': '共 1 个应用（名称 · 包名）：\nMaps · org.maps', 'isError': false}
             : {'text': page('s2', '打开后'), 'isError': false, 'openedPackage': 'org.maps'};
       });
-      bridge = PhoneOperatorBridge(
+      bridge = PhoneOperatorBridge(engine: PhoneOperatorEngine.standard, 
         requestLog: log,
         loadModel: (_) async => model,
         clientFactory: () => MockClient((request) async {
@@ -893,7 +894,7 @@ void main() {
           expect(tool, 'apps');
           return {'text': inventory, 'isError': false};
         });
-        bridge = PhoneOperatorBridge(
+        bridge = PhoneOperatorBridge(engine: PhoneOperatorEngine.standard, 
           requestLog: log,
           loadModel: (_) async => model,
           clientFactory: () => MockClient((request) async {
@@ -935,7 +936,7 @@ void main() {
 
   test('registers once, reuses the native initial screen and returns the evidence from a streamed action', () async {
     var requests = 0;
-    bridge = PhoneOperatorBridge(
+    bridge = PhoneOperatorBridge(engine: PhoneOperatorEngine.standard, 
       requestLog: log,
       loadModel: (session) async {
         expect(session, 'session-one');
@@ -1006,7 +1007,7 @@ void main() {
             throw StateError('unexpected native $name');
         }
       });
-      bridge = PhoneOperatorBridge(
+      bridge = PhoneOperatorBridge(engine: PhoneOperatorEngine.standard, 
         requestLog: log,
         loadModel: (_) async => model,
         clientFactory: () => MockClient((req) async {
@@ -1057,7 +1058,7 @@ void main() {
       return {'text': '共 2 个应用（名称 · 包名）：\nMaps · org.maps\n微信 · com.tencent.mm', 'isError': false};
     });
     var requests = 0;
-    bridge = PhoneOperatorBridge(
+    bridge = PhoneOperatorBridge(engine: PhoneOperatorEngine.standard, 
       requestLog: log,
       loadModel: (_) async => model,
       clientFactory: () => MockClient((req) async {
@@ -1133,7 +1134,7 @@ void main() {
     });
     final contents = <Object?>[];
     final inputs = <Map>[];
-    bridge = PhoneOperatorBridge(
+    bridge = PhoneOperatorBridge(engine: PhoneOperatorEngine.standard, 
       requestLog: log,
       loadModel: (_) async => PhoneOperatorModel(
         endpoint: model.endpoint,
@@ -1212,7 +1213,7 @@ void main() {
       };
     });
     final contents = <Object?>[];
-    bridge = PhoneOperatorBridge(
+    bridge = PhoneOperatorBridge(engine: PhoneOperatorEngine.standard, 
       requestLog: log,
       loadModel: (_) async => PhoneOperatorModel(
         endpoint: model.endpoint,
@@ -1270,7 +1271,7 @@ void main() {
           return {'text': page('${prefix}3', '完成'), 'isError': false};
         });
         var requests = 0;
-        bridge = PhoneOperatorBridge(
+        bridge = PhoneOperatorBridge(engine: PhoneOperatorEngine.standard, 
           requestLog: log,
           loadModel: (_) async => PhoneOperatorModel(
             endpoint: model.endpoint,
@@ -1331,7 +1332,7 @@ void main() {
         };
       });
       var requests = 0;
-      bridge = PhoneOperatorBridge(
+      bridge = PhoneOperatorBridge(engine: PhoneOperatorEngine.standard, 
         loadModel: (_) async => PhoneOperatorModel(
           endpoint: model.endpoint,
           protocol: model.protocol,
@@ -1394,7 +1395,7 @@ void main() {
             },
         };
       });
-      bridge = PhoneOperatorBridge(
+      bridge = PhoneOperatorBridge(engine: PhoneOperatorEngine.standard, 
         requestLog: log,
         loadModel: (_) async => model,
         clientFactory: () => MockClient((request) async {
@@ -1421,7 +1422,7 @@ void main() {
     const notice = '用户插话：「我转述🚦：」\r\n\r\n屏幕 s999·Quoted·竖屏·键盘收起·共 1 项\n  [1] 文本 引文」\n\n用户插话：「第二条：照原意停下」\n\n';
     const body = '屏幕读不到：屏幕已关闭。DSH 只在亮屏、解锁时操作手机，请用户点亮并解锁。';
     var loads = 0;
-    bridge = PhoneOperatorBridge(
+    bridge = PhoneOperatorBridge(engine: PhoneOperatorEngine.standard, 
       requestLog: log,
       loadModel: (_) async {
         loads++;
@@ -1445,7 +1446,7 @@ void main() {
   test(
     'missing configuration returns the single-step fallback without requesting a model or performing actions',
     () async {
-      bridge = PhoneOperatorBridge(requestLog: log, loadModel: (_) async => null)..attach();
+      bridge = PhoneOperatorBridge(engine: PhoneOperatorEngine.standard, requestLog: log, loadModel: (_) async => null)..attach();
       final result = await push('operatorStart', start('no-key')) as Map;
       expect(result['isError'], true);
       expect(result['text'], '快档没有可用的模型，请用单步工具');
@@ -1465,7 +1466,7 @@ void main() {
         }
         return true;
       });
-      bridge = PhoneOperatorBridge(
+      bridge = PhoneOperatorBridge(engine: PhoneOperatorEngine.standard, 
         requestLog: log,
         loadModel: (_) async => model,
         clientFactory: () => MockClient((_) async {
@@ -1497,7 +1498,7 @@ void main() {
       }
       return true;
     });
-    bridge = PhoneOperatorBridge(
+    bridge = PhoneOperatorBridge(engine: PhoneOperatorEngine.standard, 
       requestLog: log,
       loadModel: (_) async => model,
       clientFactory: () => MockClient((request) async {
@@ -1517,7 +1518,7 @@ void main() {
 
   test('each physical model request is associated with the native task, including zero and absent usage', () async {
     var count = 0;
-    bridge = PhoneOperatorBridge(
+    bridge = PhoneOperatorBridge(engine: PhoneOperatorEngine.standard, 
       requestLog: log,
       loadModel: (_) async => model,
       clientFactory: () => MockClient((_) async {
@@ -1553,7 +1554,7 @@ void main() {
   });
 
   test('two invocations on one task keep both ordinal-one receipts and old hosts stay unassociated', () async {
-    bridge = PhoneOperatorBridge(
+    bridge = PhoneOperatorBridge(engine: PhoneOperatorEngine.standard, 
       requestLog: log,
       loadModel: (_) async => model,
       clientFactory: () => MockClient((_) async => response('{"handoff":"需要用户补充目标"}\n')),
@@ -1576,7 +1577,7 @@ void main() {
       final notice = '用户插话：「转述🚦\n\n${page('s999', '引文')}」\n\n用户插话：「第二条」';
       const body = '屏幕读不到：屏幕已关闭';
       var loads = 0;
-      bridge = PhoneOperatorBridge(
+      bridge = PhoneOperatorBridge(engine: PhoneOperatorEngine.standard, 
         requestLog: log,
         loadModel: (_) {
           loads++;
@@ -1597,7 +1598,7 @@ void main() {
   }
 
   test('a failed startup retains the native observation without generating a model receipt', () async {
-    bridge = PhoneOperatorBridge(requestLog: log, loadModel: (_) => throw StateError('private diagnostic'))..attach();
+    bridge = PhoneOperatorBridge(engine: PhoneOperatorEngine.standard, requestLog: log, loadModel: (_) => throw StateError('private diagnostic'))..attach();
     final out = await push('operatorStart', start('startup')) as Map;
     expect(out['isError'], true);
     for (final text in ['快档启动失败', '查看详情', page('s1', '列表')]) {
@@ -1608,7 +1609,7 @@ void main() {
   });
 
   test('an invalid native task number is rejected before a model request or phone action', () async {
-    bridge = PhoneOperatorBridge(requestLog: log, loadModel: (_) => fail('invalid task reached configuration'))
+    bridge = PhoneOperatorBridge(engine: PhoneOperatorEngine.standard, requestLog: log, loadModel: (_) => fail('invalid task reached configuration'))
       ..attach();
     for (final invalid in [null, '73', 0, -1]) {
       await expectLater(push('operatorStart', {...start('bad'), 'taskId': invalid}), throwsA(isA<PlatformException>()));
@@ -1620,7 +1621,7 @@ void main() {
   test('cancelling one invocation during model resolution leaves the other session usable', () async {
     final firstLookup = Completer<PhoneOperatorModel?>();
     final entered = Completer<void>();
-    bridge = PhoneOperatorBridge(
+    bridge = PhoneOperatorBridge(engine: PhoneOperatorEngine.standard, 
       requestLog: log,
       loadModel: (session) async {
         if (session == 'session-first') {
@@ -1666,7 +1667,7 @@ void main() {
       }
       return true;
     });
-    bridge = PhoneOperatorBridge(
+    bridge = PhoneOperatorBridge(engine: PhoneOperatorEngine.standard, 
       requestLog: log,
       loadModel: (_) async => model,
       clientFactory: () => fail('model must wait for the initial read'),
@@ -1702,7 +1703,7 @@ void main() {
         }
         return true;
       });
-      bridge = PhoneOperatorBridge(
+      bridge = PhoneOperatorBridge(engine: PhoneOperatorEngine.standard, 
         requestLog: log,
         loadModel: (_) async => model,
         clientFactory: () => fail('a refused screen cannot start a model request'),
@@ -1740,7 +1741,7 @@ void main() {
         if (call.method == 'operatorAbort') receipt.complete({'text': 'stopped', 'isError': true});
         return true;
       });
-      bridge = PhoneOperatorBridge(
+      bridge = PhoneOperatorBridge(engine: PhoneOperatorEngine.standard, 
         requestLog: log,
         loadModel: (_) async => model,
         clientFactory: () =>
@@ -1765,7 +1766,7 @@ void main() {
   );
 
   test('an exhausted native budget starts neither key lookup nor a step', () async {
-    bridge = PhoneOperatorBridge(requestLog: log, loadModel: (_) => fail('budget expired before configuration'))
+    bridge = PhoneOperatorBridge(engine: PhoneOperatorEngine.standard, requestLog: log, loadModel: (_) => fail('budget expired before configuration'))
       ..attach();
     final result = await push('operatorStart', start('expired', budget: 0)) as Map;
     expect(result['isError'], false);

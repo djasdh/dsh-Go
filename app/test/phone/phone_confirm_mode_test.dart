@@ -20,18 +20,12 @@ Object? sentMode(FakePhoneNative native) => (native.callsOf('setPolicies').singl
 void main() {
   testWidgets('three modes; 始终免确认 warns first and 取消 changes nothing', (tester) async {
     final h = await pumpPhone(tester, const PhoneControlScreen());
-    expect(find.text('每次都询问'), findsOneWidget);
+    expect(find.text('关闭确认'), findsOneWidget);
 
     await openPicker(tester);
-    for (final label in ['每次都询问', '本任务免确认', '始终免确认']) {
+    for (final label in ['关闭确认', '每次都询问', '始终免确认']) {
       expect(find.descendant(of: find.byType(BottomSheet), matching: find.text(label)), findsOneWidget);
     }
-    // Under the three: what stays with you whichever is picked (test/phone/phone_unlock_test.dart).
-    final yours = find.descendant(of: find.byType(BottomSheet), matching: find.text('这些由你来操作'));
-    expect(yours, findsOneWidget);
-    // Its group title sits on the column of the sheet's group titles.
-    final title = find.descendant(of: find.byType(BottomSheet), matching: find.text('确认方式'));
-    expect(tester.getTopLeft(yours).dx, greaterThan(tester.getTopLeft(title).dx));
     await tester.tap(find.text('始终免确认'));
     await tester.pumpAndSettle();
     // The every-time risk notice: no 「不再提示」, the action named on its key.
@@ -54,17 +48,6 @@ void main() {
     expect((h.native!.callsOf('setPolicies').single.arguments as Map)['denyPackages'], isNotEmpty);
     expect(find.text('始终免确认'), findsOneWidget);
     expect(find.text('从不询问，直接操作'), findsNothing);
-  });
-
-  testWidgets('本任务免确认 needs no warning (each task still asks once)', (tester) async {
-    final h = await pumpPhone(tester, const PhoneControlScreen());
-    await openPicker(tester);
-    await tester.tap(find.text('本任务免确认'));
-    await tester.pumpAndSettle();
-    expect(find.byType(AlertDialog), findsNothing);
-    expect(find.byType(RiskNoticeSheet), findsNothing);
-    expect(sentMode(h.native!), 'task');
-    expect(find.text('本任务免确认'), findsOneWidget);
   });
 
   testWidgets('going stricter needs no warning', (tester) async {
