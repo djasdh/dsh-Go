@@ -496,7 +496,7 @@ internal class PhoneOperatorBridge(private val clock: () -> Long, private val tr
         private val runActions = setOf("read", "open", "tap", "type", "scroll", "key", "wait", "collect")
         private val planReceiptTools = setOf(PhoneToolCatalog.RUN, PhoneToolCatalog.TAP, PhoneToolCatalog.TYPE,
             PhoneToolCatalog.SCROLL, PhoneToolCatalog.KEY)
-        private val stepNames = setOf("screen", "apps", "open", "tap", "type", "scroll", "key", "collect", "run")
+        private val stepNames = setOf("screen", "apps", "open", "tap", "tap_xy", "type", "scroll", "key", "collect", "run")
         /** Reconcile a matching native step after its public receipt has passed disclosure checks. */
         internal fun settleWrite(retry: OperatorWriteRetry, result: ToolOutput, action: String, background: Boolean,
                                  reportPreflight: Boolean) {
@@ -620,6 +620,8 @@ internal class PhoneOperatorBridge(private val clock: () -> Long, private val tr
             if (value.image != null && value.imageMime != null) {
                 put("image", value.image)
                 put("imageMime", value.imageMime)
+                value.imageWidth?.let { put("imageWidth", it) }
+                value.imageHeight?.let { put("imageHeight", it) }
             }
         }
         fun unavailable() = ToolOutput("快档暂不可用，请改用单步工具。操作结果不明时先读屏。", true) // l10n:keep agent tool result

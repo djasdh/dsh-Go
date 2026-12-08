@@ -4,6 +4,9 @@ import 'dart:typed_data';
 import 'package:flutter/services.dart' show MethodCall, MethodChannel, MissingPluginException;
 import 'package:http/http.dart' as http;
 
+import '../../state/phone_operator_settings.dart' show PhoneOperatorEngine;
+import 'mobile_agent_loop.dart';
+import 'mobile_agent_prompt.dart';
 import 'phone_operator_context.dart';
 import 'phone_operator_legacy.dart';
 import 'phone_operator_loop.dart';
@@ -15,11 +18,18 @@ import 'phone_operator_request_log.dart';
 
 /// A single subscription to the cached Flutter engine, with independent cancellation for each MCP call.
 class PhoneOperatorBridge {
-  PhoneOperatorBridge({required this.loadModel, required this.requestLog, this.progress, this.clientFactory});
+  PhoneOperatorBridge({
+    required this.loadModel,
+    required this.requestLog,
+    this.progress,
+    this.clientFactory,
+    this.engine = PhoneOperatorEngine.mobileAgent,
+  });
 
   static const channel = MethodChannel('dsh/phone/operator');
   final Future<PhoneOperatorModel?> Function(String sessionId) loadModel;
   final PhoneOperatorRequestLog requestLog;
+  final PhoneOperatorEngine engine;
   final PhoneOperatorProgress? progress;
   final http.Client Function()? clientFactory;
   final _tasks = <String, void Function(bool notifyNative)>{};
@@ -162,6 +172,39 @@ class PhoneOperatorBridge {
             'continuationSteps': <String>[],
         };
       }
+      if (engine == PhoneOperatorEngine.mobileAgent) {
+        enteredLoop = true;
+        final remaining = budget - (requestLog.now() - startedAt);
+        if (remaining <= Duration.zero) return stoppedHandoff();
+        if (!model.supportsImages) {
+          return {
+            'text': 'Mobile-Agent 引擎需要支持图像输入的模型。请在设置里给这个模型开启图像输入，或切回标准引擎。',
+            'isError': true,
+          };
+        }
+        final result = await runMobileAgent(
+          goal: goal,
+          hint: hint as String?,
+          model: model,
+          call: legacy.call,
+          request: (messages, round) => streamPhoneOperatorModel(
+            messages: messages,
+            model: model,
+            rules: mobileAgentSystemPrompt,
+            cancellation: round,
+            connection: connection,
+            requestId: '$id/${++requestOrdinal}',
+            nativeTaskId: taskId,
+            now: requestLog.now,
+            onReceipt: (receipt) => requestLog.record(receipt, traceProcessId: traceProcessId),
+          ),
+          cancellation: task,
+          timeBudget: remaining,
+          maxSteps: 50,
+        );
+        return {'text': result.message, 'isError': false};
+      }
+
       PhoneOperatorPrelaunch? launch;
       // A hint may qualify the first action; leave its interpretation to the model.
       if (legacy.supportsRun && args['supportsPrelaunch'] == true && ((hint as String?)?.trim().isEmpty ?? true)) {
@@ -314,6 +357,8 @@ class PhoneOperatorBridge {
       expectMetAtDispatch: raw['expectMetAtDispatch'] is bool ? raw['expectMetAtDispatch'] as bool : null,
       image: raw['image'] as Uint8List?,
       imageMime: raw['imageMime'] as String?,
+      imageWidth: raw['imageWidth'] is int ? raw['imageWidth'] as int : null,
+      imageHeight: raw['imageHeight'] is int ? raw['imageHeight'] as int : null,
     );
   }
 

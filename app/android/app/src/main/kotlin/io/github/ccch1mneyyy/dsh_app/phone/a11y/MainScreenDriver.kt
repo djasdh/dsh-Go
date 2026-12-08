@@ -332,6 +332,8 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
         val text = StringBuilder(snap.screen.text)
         var bytes: ByteArray? = null
         var mime: String? = null
+        var imageWidth: Int? = null
+        var imageHeight: Int? = null
         var imageReadPackages: Set<String> = emptySet()
         var secure = false
         var localText = shooter.localTextWithoutFrame()
@@ -384,6 +386,8 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
                     if (shot.bytes != null && candidate != null) {
                         bytes = shot.bytes
                         mime = shot.mime
+                        imageWidth = shot.geometry?.width
+                        imageHeight = shot.geometry?.height
                         imageReadPackages = candidate
                         snap.ocrOnlyEpoch = null
                         snap.image = shot.observation
@@ -413,6 +417,7 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
         if (snap.screen.poorTree) text.append("\n").append(formatted?.text ?: LocalOcrBoundary.message(localText))
         if (cancelled(generation)) throw InterruptedException()
         return ScreenSnapshot(snap.id, text.toString(), snap.appLabel, snap.packageName, secure, snap.screen.poorTree, bytes, mime,
+            imageWidth = imageWidth, imageHeight = imageHeight,
             readPackages = snap.readPackages, focus = snap.focus,
             imageReadPackages = imageReadPackages, hidden = snap.hidden)
             .let { formatted?.publish(it, snap.screen.text) ?: it }

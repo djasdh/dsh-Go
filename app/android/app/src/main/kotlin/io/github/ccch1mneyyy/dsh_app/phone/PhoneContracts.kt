@@ -50,6 +50,9 @@ data class ScreenSnapshot(
     /** Optional numbered screenshot (same element ids drawn on it), PNG or JPEG bytes. */
     val image: ByteArray? = null,
     val imageMime: String? = null,
+    /** Pixel size of [image], so a vision loop can map 0-1000 coordinates back to the capture. */
+    val imageWidth: Int? = null,
+    val imageHeight: Int? = null,
     /** Known root packages contributing to this local observation; not pixel/UID attestation. */
     internal val readPackages: Set<String> = emptySet(),
     /** Internal candidate for an INPUT retained in text; whole-screen refusals clear it. */

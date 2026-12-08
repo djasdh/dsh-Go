@@ -592,6 +592,7 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
               ],
               ListPageCard(
                 children: [
+                  if (ref.watch(operatingSystemProvider) == 'android') const PhoneOperatorEnginePicker(),
                   if (ref.watch(operatingSystemProvider) == 'android') const PhoneOperatorModelPicker(),
                   ListPageRow(
                     key: const ValueKey('phone-self-check-entry'),

@@ -8,6 +8,19 @@ import 'package:http/http.dart' as http;
 import 'phone_operator_loop.dart';
 import 'phone_operator_receipts.dart';
 
+/// One turn of the vision loop. The fast lane keeps the screenshots it sends
+/// as user turns so a mobile-agent style history can be replayed.
+final class PhoneOperatorMessage {
+  const PhoneOperatorMessage.user({this.text, this.jpeg}) : role = 'user';
+  const PhoneOperatorMessage.assistant(String text)
+    : this._(role: 'assistant', text: text, jpeg: null);
+  const PhoneOperatorMessage._({required this.role, this.text, this.jpeg});
+
+  final String role;
+  final String? text;
+  final Uint8List? jpeg;
+}
+
 /// A request-local view of a model already configured by the person. Never
 /// persist this object or include its headers in an error or task transcript.
 final class PhoneOperatorModel {
@@ -103,6 +116,80 @@ final class PhoneOperatorModel {
       'stream': true,
     },
   };
+
+  List<Map<String, Object?>> _anthropicContent(PhoneOperatorMessage message) => [
+    if (message.text != null && message.text!.isNotEmpty) {'type': 'text', 'text': message.text!},
+    if (message.role == 'user' && message.jpeg != null && message.jpeg!.isNotEmpty && supportsImages)
+      {
+        'type': 'image',
+        'source': {'type': 'base64', 'media_type': 'image/jpeg', 'data': base64Encode(message.jpeg!)},
+      },
+  ];
+
+  Object _openAiContent(PhoneOperatorMessage message) {
+    if (message.role == 'assistant') return message.text ?? '';
+    final text = message.text;
+    if (!supportsImages || message.jpeg == null || message.jpeg!.isEmpty) return text ?? '';
+    return [
+      if (text != null && text.isNotEmpty) {'type': 'text', 'text': text},
+      {
+        'type': 'image_url',
+        'image_url': {'url': 'data:image/jpeg;base64,${base64Encode(message.jpeg!)}'},
+      },
+    ];
+  }
+
+  List<Map<String, Object?>> _responsesContent(PhoneOperatorMessage message) => [
+    if (message.text != null && message.text!.isNotEmpty)
+      {'type': message.role == 'assistant' ? 'output_text' : 'input_text', 'text': message.text!},
+    if (message.role == 'user' && message.jpeg != null && message.jpeg!.isNotEmpty && supportsImages)
+      {
+        'type': 'input_image',
+        'detail': 'auto',
+        'image_url': 'data:image/jpeg;base64,${base64Encode(message.jpeg!)}',
+      },
+  ];
+
+  /// Multi-turn variant used by the mobile-agent vision loop. Screenshot turns
+  /// stay in the provider's native message shape instead of being flattened into
+  /// one JSON blob.
+  Map<String, Object?> bodyMessages(String rules, List<PhoneOperatorMessage> messages) => switch (protocol) {
+    ProviderApi.anthropicMessages => {
+      'model': model,
+      'system': rules,
+      'messages': [
+        for (final message in messages) {'role': message.role, 'content': _anthropicContent(message)},
+      ],
+      'max_tokens': maxOutputTokens,
+      if (thinkingOptions.isEmpty) 'thinking': {'type': 'disabled'},
+      ...thinkingOptions,
+      'stream': true,
+    },
+    ProviderApi.openaiCompletions => {
+      'model': model,
+      'messages': [
+        {'role': 'system', 'content': rules},
+        for (final message in messages) {'role': message.role, 'content': _openAiContent(message)},
+      ],
+      maxTokensField: maxOutputTokens,
+      if (supportsStore) 'store': false,
+      if (supportsUsageInStreaming) 'stream_options': {'include_usage': true},
+      ...completionsOptions,
+      ...thinkingOptions,
+      'stream': true,
+    },
+    ProviderApi.openaiResponses => {
+      'model': model,
+      'instructions': rules,
+      'input': [
+        for (final message in messages) {'role': message.role, 'content': _responsesContent(message)},
+      ],
+      'max_output_tokens': maxOutputTokens,
+      'store': false,
+      ...thinkingOptions,
+      'stream': true,
+    },
+  };
 }
 
 final class PhoneOperatorModelError implements Exception {
@@ -146,7 +233,8 @@ final _requestClock = Stopwatch()..start();
 Stream<String> streamPhoneOperatorModel({
   required PhoneOperatorModel model,
   required String rules,
-  required String context,
+  String context = '',
+  List<PhoneOperatorMessage>? messages,
   required PhoneOperatorCancellation cancellation,
   Uint8List? jpeg,
   http.Client Function()? clientFactory,
@@ -174,7 +262,7 @@ Stream<String> streamPhoneOperatorModel({
         'authorization': 'Bearer ${model.apiKey}',
       ...model.headers,
     })
-    ..body = jsonEncode(model.body(rules, context, jpeg: jpeg));
+    ..body = jsonEncode(messages == null ? model.body(rules, context, jpeg: jpeg) : model.bodyMessages(rules, messages));
   final transport = connection ?? PhoneOperatorModelConnection(clientFactory);
   final client = transport._acquire();
   final readTime = now ?? () => _requestClock.elapsed;

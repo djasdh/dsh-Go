@@ -588,7 +588,8 @@ class PhoneCore(
             visible.screen?.let { if (visible.text.isNotEmpty()) append("\n\n"); append(it.text) }
         }
         val image = visible.screen?.image
-        return ToolOutput(text, visible.error, image, if (image != null) visible.screen.imageMime else null).also {
+        return ToolOutput(text, visible.error, image, if (image != null) visible.screen.imageMime else null,
+            imageWidth = visible.screen?.imageWidth, imageHeight = visible.screen?.imageHeight).also {
             if (debugProbeDiagnostics && !visible.error && owner != null && ownerCurrent) visible.screen?.takeUnless { shown -> shown.hidden }?.let { shown ->
                 if (safety.checkReadSources(env.policies(), shown.readPackages + listOfNotNull(shown.packageName)) == null)
                     it.probeFacts = PhoneProbeFacts(shown.id, shown.packageName, shown.secure, shown.poorTree, shown.text, shown.ocrPublication != null, visible.probeCollection)

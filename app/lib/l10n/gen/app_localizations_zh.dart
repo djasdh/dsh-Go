@@ -14780,6 +14780,18 @@ class L10nZh extends L10n {
   String get phoneSelfCheckTitle => '检查手机操控';
 
   @override
+  String get phoneOperatorEngineTitle => '操控引擎';
+
+  @override
+  String get phoneOperatorEngineHint => 'Mobile-Agent 每步截图并输出一个视觉动作，需要支持图像输入的模型；标准使用文本屏幕计划，不需要图像。';
+
+  @override
+  String get phoneOperatorEngineStandard => '标准';
+
+  @override
+  String get phoneOperatorEngineMobileAgent => 'Mobile-Agent（视觉）';
+
+  @override
   String get phoneOperatorModelTitle => '快速操控';
 
   @override

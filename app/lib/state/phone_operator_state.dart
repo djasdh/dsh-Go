@@ -52,7 +52,9 @@ final phoneOperatorBridgeProvider = Provider<void>((ref) {
   final preference = ref.watch(phoneOperatorModelPreferenceProvider);
   if (preference.isLoading || preference.hasError) return;
 
+  final engine = ref.watch(phoneOperatorEngineProvider).value ?? PhoneOperatorEngine.mobileAgent;
   final handler = PhoneOperatorBridge(
+    engine: engine,
     requestLog: ref.watch(phoneOperatorRequestLogProvider),
     progress: ref.watch(phoneOperatorProgressProvider(generation)),
     loadModel: (session) async {

@@ -15564,6 +15564,19 @@ class L10nEn extends L10n {
   String get phoneSelfCheckTitle => 'Check phone control';
 
   @override
+  String get phoneOperatorEngineTitle => 'Phone engine';
+
+  @override
+  String get phoneOperatorEngineHint =>
+      'Mobile-Agent takes a screenshot every step and returns one vision action; it needs an image-capable model. Standard uses the text-screen planner and needs no images.';
+
+  @override
+  String get phoneOperatorEngineStandard => 'Standard';
+
+  @override
+  String get phoneOperatorEngineMobileAgent => 'Mobile-Agent (vision)';
+
+  @override
   String get phoneOperatorModelTitle => 'Fast phone control';
 
   @override

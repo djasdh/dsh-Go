@@ -302,7 +302,7 @@ object PhoneToolCatalog {
         Tool(
             RUN,
             // l10n:keep agent tool catalog
-            "可预见的读屏和动作合用本机计划，最多30步，尽量带expect。开头读屏可作read第一步；只有一两个动作、下一步不依赖读屏判断时也打包run，需看屏判断才停下。停下后按最后屏修订剩余步骤，未知结果不重试。也可用skill名字和params执行已有脚本。",
+            "可预见的读屏和动作合用本机计划，最多30步，尽量带expect。只用于明确的本机计划或脚本回放，不要代替 task 的连续界面操作。开头读屏可作read第一步；只有一两个动作、下一步不依赖读屏判断时也可打包run，需看屏判断才停下。停下后按最后屏修订剩余步骤，未知结果不重试。也可用skill名字和params执行已有脚本。",
             linkedMapOf(
                 // l10n:keep agent tool catalog
                 "screen" to enum(listOf("main", "background"), "普通计划的屏幕，默认main"),
@@ -321,8 +321,12 @@ object PhoneToolCatalog {
 
     // The engine owns task attribution. The companion keeps its existing single-step catalog.
     private val task = Tool(TASK,
-        "连续操作多个界面时交给 task，提供目标和可选提示；简单的一步直接用相应工具。", // l10n:keep agent tool catalog
-        linkedMapOf("goal" to str("任务目标"), "hint" to str("可选的操作提示")), listOf("goal")) // l10n:keep agent tool catalog
+        "连续操作多个界面、需要边看屏幕边决定下一步时用 task：只提供目标和可选提示，快速模型会逐步操作（默认视觉模式每步截图，标准模式用文本屏幕），执行点击、滑动、输入、打开等动作，返回步骤和最后屏幕。单步用 tap / open / type 等；可预见且不需要视觉判断的连续步骤用 run。任务失败或中止后按最后屏幕继续，结果不明的动作不要重试。", // l10n:keep agent tool catalog
+        linkedMapOf(
+            "goal" to str("任务目标，一句话"),
+            "hint" to str("可选提示：起始状态、范围限制或不要做的事"),
+        ),
+        listOf("goal")) // l10n:keep agent tool catalog
 
     /** The Flutter preference stores only the explicitly selected provider/model identifiers. */
     internal fun hasOperatorModel(stored: String?): Boolean {

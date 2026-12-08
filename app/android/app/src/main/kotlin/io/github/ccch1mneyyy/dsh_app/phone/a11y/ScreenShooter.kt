@@ -82,8 +82,8 @@ internal class ScreenShooter(private val service: AccessibilityService, private 
     fun shoot(window: UiWindow?, screen: Box, marks: List<ScreenElement>, secrets: List<Box>, timeoutMs: Long, image: Boolean = true,
         readLocalText: Boolean = false, localTextPrivacyAllowed: Boolean = false,
         localTextCancelled: () -> Boolean = { false }, frameWanted: ((ByteArray) -> Boolean)? = null,
-        maxImageSide: Int = 1300, readableTree: Boolean = false): Shot {
-        require(maxImageSide in 1..1300)
+        maxImageSide: Int = 2640, readableTree: Boolean = false): Shot {
+        require(maxImageSide in 1..2640)
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         // l10n:keep agent screenshot result
         if (Build.VERSION.SDK_INT < 30) return Shot(null, null, null, false, "本机系统低于 Android 11，不支持无障碍截图")

@@ -15,6 +15,8 @@ class PhoneOperatorToolOutput {
     this.isError = false,
     this.image,
     this.imageMime,
+    this.imageWidth,
+    this.imageHeight,
     this.planResult,
     this.openedPackage,
     this.userInterjections = const [],
@@ -33,6 +35,7 @@ class PhoneOperatorToolOutput {
   final bool isError;
   final Uint8List? image;
   final String? imageMime, openedPackage, verificationPackage;
+  final int? imageWidth, imageHeight;
   final Map<Object?, Object?>? planResult;
   final bool userInterjected, postScreenConfirmed, readRestricted;
   final bool sensitiveWriteAcknowledged, writeNotDispatched;

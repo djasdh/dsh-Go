@@ -132,3 +132,67 @@ class PhoneOperatorModelPicker extends ConsumerWidget {
     }
   }
 }
+
+class PhoneOperatorEnginePicker extends ConsumerWidget {
+  const PhoneOperatorEnginePicker({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final engine = ref.watch(phoneOperatorEngineProvider).value ?? PhoneOperatorEngine.mobileAgent;
+    return ListPageRow(
+      icon: AppIcons.operate,
+      title: l10n.phoneOperatorEngineTitle,
+      subtitle: engine == PhoneOperatorEngine.mobileAgent
+          ? l10n.phoneOperatorEngineMobileAgent
+          : l10n.phoneOperatorEngineStandard,
+      onTap: () => _pick(context, ref, engine),
+    );
+  }
+
+  Future<void> _pick(BuildContext context, WidgetRef ref, PhoneOperatorEngine current) async {
+    final picked = await showAppSheet<PhoneOperatorEngine>(
+      context,
+      builder: (sheet) => Consumer(
+        builder: (context, ref, _) {
+          final l10n = context.l10n;
+          Widget option(PhoneOperatorEngine engine, String title) => ListPageRow(
+            title: title,
+            subtitle: engine == PhoneOperatorEngine.mobileAgent
+                ? l10n.phoneOperatorEngineHint
+                : l10n.phoneOperatorEngineStandard,
+            chevron: false,
+            trailing: current == engine ? const Icon(AppIcons.selected) : null,
+            onTap: () => Navigator.pop(sheet, engine),
+          );
+          return SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SheetHeader(l10n.phoneOperatorEngineTitle),
+                Flexible(
+                  child: ListView(
+                    shrinkWrap: true,
+                    children: [
+                      option(PhoneOperatorEngine.mobileAgent, l10n.phoneOperatorEngineMobileAgent),
+                      option(PhoneOperatorEngine.standard, l10n.phoneOperatorEngineStandard),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+    if (picked == null || picked == current || !context.mounted) return;
+    try {
+      await ref.read(phoneOperatorEngineProvider.notifier).select(picked);
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l10n.phoneActionFailedLater)));
+      }
+    }
+  }
+}

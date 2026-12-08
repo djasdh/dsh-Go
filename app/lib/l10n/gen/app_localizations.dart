@@ -27576,6 +27576,30 @@ abstract class L10n {
   /// **'检查手机操控'**
   String get phoneSelfCheckTitle;
 
+  /// No description provided for @phoneOperatorEngineTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'操控引擎'**
+  String get phoneOperatorEngineTitle;
+
+  /// No description provided for @phoneOperatorEngineHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'Mobile-Agent 每步截图并输出一个视觉动作，需要支持图像输入的模型；标准使用文本屏幕计划，不需要图像。'**
+  String get phoneOperatorEngineHint;
+
+  /// No description provided for @phoneOperatorEngineStandard.
+  ///
+  /// In zh, this message translates to:
+  /// **'标准'**
+  String get phoneOperatorEngineStandard;
+
+  /// No description provided for @phoneOperatorEngineMobileAgent.
+  ///
+  /// In zh, this message translates to:
+  /// **'Mobile-Agent（视觉）'**
+  String get phoneOperatorEngineMobileAgent;
+
   /// No description provided for @phoneOperatorModelTitle.
   ///
   /// In zh, this message translates to:

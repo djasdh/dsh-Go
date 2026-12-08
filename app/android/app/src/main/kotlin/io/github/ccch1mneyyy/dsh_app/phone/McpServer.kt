@@ -8,6 +8,8 @@ class ToolOutput(
     val isError: Boolean = false,
     val image: ByteArray? = null,
     val imageMime: String? = null,
+    val imageWidth: Int? = null,
+    val imageHeight: Int? = null,
 ) {
     // Associated by the native producer with this call only; never serialized into MCP.
     internal var nativeReplyCommit: PhoneReplyCommit? = null
