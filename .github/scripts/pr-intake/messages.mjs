@@ -10,7 +10,7 @@ export function closeMessage({ locale, prAuthor, repoUrl }) {
     '',
     '维护者明确需要这份实现时会手动 reopen；其他人 reopen 会被再次关闭。',
     '',
-    `政策见 ${repoUrl}/blob/main/CONTRIBUTING.md 与 ${repoUrl}/blob/main/AGENTS.md`,
+    `政策见 ${repoUrl}/blob/main/CONTRIBUTING.md`,
   ]
   const en = [
     `Hi @${prAuthor}, thanks for your interest in dsh-Go.`,
@@ -23,7 +23,7 @@ export function closeMessage({ locale, prAuthor, repoUrl }) {
     '',
     'If the maintainer explicitly wants this implementation, they can reopen the PR; reopening by anyone else will be closed again.',
     '',
-    `Policy: ${repoUrl}/blob/main/CONTRIBUTING.md and ${repoUrl}/blob/main/AGENTS.md`,
+    `Policy: ${repoUrl}/blob/main/CONTRIBUTING.md`,
   ]
   return (locale === 'zh' ? zh : en).join('\n')
 }
