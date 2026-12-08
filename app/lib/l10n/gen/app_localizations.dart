@@ -16992,6 +16992,174 @@ abstract class L10n {
   /// **'{count} 项'**
   String engineSettingsGroupCount(int count);
 
+  /// No description provided for @promptInjectionsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'提示词注入'**
+  String get promptInjectionsTitle;
+
+  /// No description provided for @promptInjectionsSummary.
+  ///
+  /// In zh, this message translates to:
+  /// **'管理 App 写入引擎的系统提示'**
+  String get promptInjectionsSummary;
+
+  /// No description provided for @promptInjectionsIntro.
+  ///
+  /// In zh, this message translates to:
+  /// **'这些内容由 DSH Go 在每次启动时写入本机引擎的 AGENTS.md。修改后重启引擎生效；iOS 和鸿蒙版暂不支持。'**
+  String get promptInjectionsIntro;
+
+  /// No description provided for @promptInjectionsAndroidOnly.
+  ///
+  /// In zh, this message translates to:
+  /// **'提示词注入卡片目前只支持 Android 本机引擎。'**
+  String get promptInjectionsAndroidOnly;
+
+  /// No description provided for @promptInjectionsLocalOnly.
+  ///
+  /// In zh, this message translates to:
+  /// **'只对本机引擎生效；远程主机的 AGENTS.md 不在这里修改。'**
+  String get promptInjectionsLocalOnly;
+
+  /// No description provided for @promptSectionEnvironment.
+  ///
+  /// In zh, this message translates to:
+  /// **'运行环境'**
+  String get promptSectionEnvironment;
+
+  /// No description provided for @promptSectionDshUi.
+  ///
+  /// In zh, this message translates to:
+  /// **'可视化回复'**
+  String get promptSectionDshUi;
+
+  /// No description provided for @promptSectionPhone.
+  ///
+  /// In zh, this message translates to:
+  /// **'手机操控规则'**
+  String get promptSectionPhone;
+
+  /// No description provided for @promptSectionDiagnostics.
+  ///
+  /// In zh, this message translates to:
+  /// **'本机诊断'**
+  String get promptSectionDiagnostics;
+
+  /// No description provided for @promptSectionTools.
+  ///
+  /// In zh, this message translates to:
+  /// **'手机工具'**
+  String get promptSectionTools;
+
+  /// No description provided for @promptSectionToolsSummary.
+  ///
+  /// In zh, this message translates to:
+  /// **'由「手机操控」开关控制，不能在这里编辑。'**
+  String get promptSectionToolsSummary;
+
+  /// No description provided for @promptSectionToolsValue.
+  ///
+  /// In zh, this message translates to:
+  /// **'mcp__phone__*'**
+  String get promptSectionToolsValue;
+
+  /// No description provided for @promptSectionDefault.
+  ///
+  /// In zh, this message translates to:
+  /// **'默认'**
+  String get promptSectionDefault;
+
+  /// No description provided for @promptSectionModified.
+  ///
+  /// In zh, this message translates to:
+  /// **'已修改'**
+  String get promptSectionModified;
+
+  /// No description provided for @promptSectionDisabled.
+  ///
+  /// In zh, this message translates to:
+  /// **'已关闭'**
+  String get promptSectionDisabled;
+
+  /// No description provided for @promptSectionUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前设置下不注入'**
+  String get promptSectionUnavailable;
+
+  /// No description provided for @promptSectionEdit.
+  ///
+  /// In zh, this message translates to:
+  /// **'编辑'**
+  String get promptSectionEdit;
+
+  /// No description provided for @promptSectionEditHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存后重启引擎生效'**
+  String get promptSectionEditHint;
+
+  /// No description provided for @promptSectionReset.
+  ///
+  /// In zh, this message translates to:
+  /// **'恢复默认'**
+  String get promptSectionReset;
+
+  /// No description provided for @promptSectionSave.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存'**
+  String get promptSectionSave;
+
+  /// No description provided for @promptSectionEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'内容为空'**
+  String get promptSectionEmpty;
+
+  /// No description provided for @promptSectionFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存失败，请重试'**
+  String get promptSectionFailed;
+
+  /// No description provided for @promptSectionTooLong.
+  ///
+  /// In zh, this message translates to:
+  /// **'内容过长（最多 64 KB）'**
+  String get promptSectionTooLong;
+
+  /// No description provided for @promptSectionRestart.
+  ///
+  /// In zh, this message translates to:
+  /// **'重启引擎后生效'**
+  String get promptSectionRestart;
+
+  /// No description provided for @promptSectionPhoneOff.
+  ///
+  /// In zh, this message translates to:
+  /// **'手机操控关闭时不会注入'**
+  String get promptSectionPhoneOff;
+
+  /// No description provided for @promptSectionVisualOff.
+  ///
+  /// In zh, this message translates to:
+  /// **'可视化回复关闭时不会注入'**
+  String get promptSectionVisualOff;
+
+  /// No description provided for @promptSectionDefaultText.
+  ///
+  /// In zh, this message translates to:
+  /// **'默认内容'**
+  String get promptSectionDefaultText;
+
+  /// No description provided for @searchKwPromptInjections.
+  ///
+  /// In zh, this message translates to:
+  /// **'提示词,注入,AGENTS,prompt,injection'**
+  String get searchKwPromptInjections;
+
   /// No description provided for @featuresCordisSubtitle.
   ///
   /// In zh, this message translates to:

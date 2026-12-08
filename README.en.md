@@ -200,6 +200,8 @@ Model requests go to the provider you configure. During phone-control tasks, rel
 
 “Send anonymous usage statistics” is on by default. You can turn it off during onboarding or in Settings → Privacy and sharing. See [Troubleshooting](docs/guide/en/11-faq.md) for the fields collected and what happens when it is disabled. Review content before sharing it; recipients can save a copy of a shared link or file's contents.
 
+Settings → AI → Prompt injections turns the sections DSH Go writes into the local engine's `$DSH_HOME/AGENTS.md` (runtime environment, visual replies, phone control and local diagnostics) into toggleable, editable cards. This currently supports the Android local engine only; iOS and HarmonyOS keep their built-in instructions and ignore the cards. A remote host's `AGENTS.md` is not affected.
+
 ## Risks and disclaimer
 
 DSH Go is an unofficial community project. It is not affiliated with, endorsed by, or a representative of DeepSeek. Before using it, please understand:

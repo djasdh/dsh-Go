@@ -9647,6 +9647,92 @@ class L10nEn extends L10n {
   }
 
   @override
+  String get promptInjectionsTitle => 'Prompt injections';
+
+  @override
+  String get promptInjectionsSummary => 'Manage the instructions the app writes to the engine';
+
+  @override
+  String get promptInjectionsIntro =>
+      'DSH Go writes these into the local engine\'s AGENTS.md at every start. Restart the engine to apply changes; iOS and HarmonyOS are not supported yet.';
+
+  @override
+  String get promptInjectionsAndroidOnly => 'Prompt injection cards currently support the Android local engine only.';
+
+  @override
+  String get promptInjectionsLocalOnly =>
+      'Applies to the local engine only; a remote host\'s AGENTS.md is not edited here.';
+
+  @override
+  String get promptSectionEnvironment => 'Runtime environment';
+
+  @override
+  String get promptSectionDshUi => 'Visual replies';
+
+  @override
+  String get promptSectionPhone => 'Phone control rules';
+
+  @override
+  String get promptSectionDiagnostics => 'Local diagnostics';
+
+  @override
+  String get promptSectionTools => 'Phone tools';
+
+  @override
+  String get promptSectionToolsSummary => 'Controlled by the Phone control switch; not editable here.';
+
+  @override
+  String get promptSectionToolsValue => 'mcp__phone__*';
+
+  @override
+  String get promptSectionDefault => 'Default';
+
+  @override
+  String get promptSectionModified => 'Modified';
+
+  @override
+  String get promptSectionDisabled => 'Off';
+
+  @override
+  String get promptSectionUnavailable => 'Not injected with the current settings';
+
+  @override
+  String get promptSectionEdit => 'Edit';
+
+  @override
+  String get promptSectionEditHint => 'Restart the engine after saving';
+
+  @override
+  String get promptSectionReset => 'Reset to default';
+
+  @override
+  String get promptSectionSave => 'Save';
+
+  @override
+  String get promptSectionEmpty => 'Empty';
+
+  @override
+  String get promptSectionFailed => 'Could not save; try again';
+
+  @override
+  String get promptSectionTooLong => 'Too long (64 KB max)';
+
+  @override
+  String get promptSectionRestart => 'Restart the engine to apply';
+
+  @override
+  String get promptSectionPhoneOff => 'Not injected while Phone control is off';
+
+  @override
+  String get promptSectionVisualOff => 'Not injected while Visual replies are off';
+
+  @override
+  String get promptSectionDefaultText => 'Default text';
+
+  @override
+  String get searchKwPromptInjections => 'prompt,injection,AGENTS,instructions';
+
+  @override
   String get featuresCordisSubtitle => 'Dynamic plugins · Cleared when the engine restarts';
 
   @override

@@ -17,6 +17,7 @@ import java.net.Inet4Address
 import java.net.InetAddress
 import java.nio.file.Files
 import java.nio.file.LinkOption
+import org.json.JSONObject
 
 /** Small files inside the rootfs that must reflect the device before each start. */
 object GuestSetup {
@@ -26,7 +27,6 @@ object GuestSetup {
 
     // l10n:keep agent prompt
     private val AGENTS_MD = ("""
-        |<!-- dsh-app:managed — 删除这一行后，DSH App 不再覆盖本文件 -->
         |# 运行环境（DSH 手机版）
         |
         |- 你运行在 Android 手机上的 Ubuntu 24.04 环境里（proot，免 Root）。这里没有可用的沙箱后端（bubblewrap / Landlock 都不可用），`workspace-write` 沙箱模式一定会被拒绝。
@@ -46,7 +46,6 @@ object GuestSetup {
         |""").trimMargin()
 
     private val AGENTS_MD_EN = """
-        |<!-- dsh-app:managed — Remove this line to prevent DSH App from overwriting this file -->
         |# Runtime environment (DSH mobile app)
         |
         |- You are running in an Ubuntu 24.04 environment (proot, no root required) on an Android phone. There is no usable sandbox backend here (neither bubblewrap nor Landlock is available), and the `workspace-write` sandbox mode will always be rejected.
@@ -160,14 +159,173 @@ object GuestSetup {
         return file
     }
 
+    internal const val SECTION_ENVIRONMENT = "environment"
+    internal const val SECTION_DSH_UI = "dsh-ui"
+    internal const val SECTION_PHONE = "phone"
+    internal const val SECTION_DIAGNOSTICS = "diagnostics"
+    internal val SECTION_IDS = listOf(SECTION_ENVIRONMENT, SECTION_DSH_UI, SECTION_PHONE, SECTION_DIAGNOSTICS)
+    internal const val MAX_SECTION_CHARS = 64 * 1024
+
+    internal data class SectionOverride(val enabled: Boolean = true, val text: String? = null)
+    internal data class InstructionSection(val id: String, val text: String, val available: Boolean)
+
+    private fun markerLine(english: Boolean): String = if (english) {
+        "$AGENTS_MARKER — Remove this line to prevent DSH App from overwriting this file -->"
+    } else {
+        "$AGENTS_MARKER — 删除这一行后，DSH App 不再覆盖本文件 -->"
+    }
+
+    private fun environmentInstructions(
+        rootfs: File?,
+        phoneStorage: Boolean,
+        directEngine: Boolean,
+        english: Boolean,
+    ): String {
+        val instructions = if (english) AGENTS_MD_EN else AGENTS_MD
+        val withDirect = if (directEngine && rootfs != null) {
+            val directInstructions = if (english) {
+                instructions.replace(DIRECT_ENVIRONMENT_FROM_EN, DIRECT_ENVIRONMENT_TO_EN)
+            } else {
+                // l10n:keep agent prompt
+                instructions.replace("Ubuntu 24.04 环境里（proot，免 Root）", "Ubuntu 24.04 运行环境里（引擎直接启动，bash/git/python/apt 工具仍经 proot）")
+            }
+            val pathNote = if (english) DIRECT_PATH_NOTE_EN else {
+                // l10n:keep agent prompt
+                "\n- 文件工具、会话目录、@ 引用、AGENTS 和 skills 使用同一个完整绝对路径；该路径在 shell 内也同名可见。旧的 `/root` 路径仍可用于文件工具。shell 的输出不改写，不要删除路径的前缀。\n"
+            }
+            directInstructions.replace("`/root/workspace`", "`${rootfs.canonicalPath}/root/workspace`") + pathNote
+        } else instructions
+        return withDirect.replace(
+            "{STORAGE_LINE}",
+            if (phoneStorage) {
+                if (english) STORAGE_GRANTED_EN else {
+                    // l10n:keep agent prompt
+                    "用户已授权访问手机存储：手机内部存储挂载在 `/sdcard`（`/root/手机存储` 是它的快捷方式；相册在 `/sdcard/DCIM`，下载在 `/sdcard/Download`）。改动或删除用户文件前先说明并确认；给用户的产出文件放到 `/sdcard/Download/DSH-Go/`。"
+                }
+            } else {
+                if (english) STORAGE_UNAVAILABLE_EN else {
+                    // l10n:keep agent prompt
+                    "手机相册、下载等用户文件不在这个环境里，看不到；如需访问，请用户在 App 设置里打开「访问手机文件」。"
+                }
+            },
+        )
+    }
+
+    private fun diagnosticsInstructions(rootfs: File?, directEngine: Boolean, english: Boolean): String =
+        (if (english) DIAGNOSTICS_SECTION_EN else DIAGNOSTICS_SECTION).replace(
+            "{PATH}",
+            if (directEngine && rootfs != null) "${rootfs.canonicalPath}/root/.dsh/dsh-app/diagnostics.md"
+            else "\$DSH_HOME/dsh-app/diagnostics.md",
+        )
+
+    internal fun instructionSections(
+        rootfs: File?,
+        phoneStorage: Boolean,
+        phoneControl: Boolean,
+        visualReplies: Boolean,
+        directEngine: Boolean,
+        english: Boolean,
+    ): List<InstructionSection> = listOf(
+        InstructionSection(
+            SECTION_ENVIRONMENT,
+            environmentInstructions(rootfs, phoneStorage, directEngine, english),
+            available = true,
+        ),
+        InstructionSection(
+            SECTION_DSH_UI,
+            if (english) DSH_UI_SECTION_EN else DSH_UI_SECTION,
+            available = visualReplies,
+        ),
+        InstructionSection(
+            SECTION_PHONE,
+            if (english) PhoneGuest.AGENTS_SECTION_EN else PhoneGuest.AGENTS_SECTION,
+            available = phoneControl,
+        ),
+        InstructionSection(
+            SECTION_DIAGNOSTICS,
+            diagnosticsInstructions(rootfs, directEngine, english),
+            available = true,
+        ),
+    )
+
+    internal fun composeInstructions(
+        rootfs: File?,
+        phoneStorage: Boolean,
+        phoneControl: Boolean,
+        visualReplies: Boolean,
+        directEngine: Boolean,
+        english: Boolean,
+        overrides: Map<String, SectionOverride>,
+    ): String {
+        val builder = StringBuilder(markerLine(english)).append('\n')
+        for (section in instructionSections(rootfs, phoneStorage, phoneControl, visualReplies, directEngine, english)) {
+            val override = overrides[section.id]
+            if (override?.enabled == false) continue
+            val body = override?.text?.takeIf { it.isNotBlank() } ?: section.text
+            if (body.isBlank()) continue
+            builder.append('\n').append(body.trimEnd()).append('\n')
+        }
+        return builder.toString()
+    }
+
+    internal fun previewSections(
+        rootfs: File?,
+        phoneStorage: Boolean,
+        phoneControl: Boolean,
+        visualReplies: Boolean,
+        directEngine: Boolean,
+        english: Boolean,
+        overrides: Map<String, SectionOverride>,
+    ): List<Map<String, Any?>> = instructionSections(
+        rootfs, phoneStorage, phoneControl, visualReplies, directEngine, english,
+    ).map { section ->
+        val override = overrides[section.id]
+        linkedMapOf<String, Any?>(
+            "id" to section.id,
+            "defaultText" to section.text,
+            "enabled" to (override?.enabled ?: true),
+            "text" to override?.text,
+            "available" to section.available,
+        )
+    }
+
+    internal fun parseOverrides(json: String?): Map<String, SectionOverride> {
+        if (json.isNullOrBlank()) return emptyMap()
+        return try {
+            val sections = JSONObject(json).optJSONObject("sections") ?: return emptyMap()
+            buildMap {
+                for (id in SECTION_IDS) {
+                    val entry = sections.optJSONObject(id) ?: continue
+                    val text = entry.optString("text", "")
+                        .takeIf { it.isNotBlank() && it.length <= MAX_SECTION_CHARS }
+                    put(id, SectionOverride(entry.optBoolean("enabled", true), text))
+                }
+            }
+        } catch (_: Exception) {
+            emptyMap()
+        }
+    }
+
+    internal fun encodeOverrides(overrides: Map<String, SectionOverride>): String {
+        val sections = JSONObject()
+        for ((id, override) in overrides) {
+            if (id !in SECTION_IDS) continue
+            sections.put(id, JSONObject().put("enabled", override.enabled).apply {
+                override.text?.let { put("text", it) }
+            })
+        }
+        return JSONObject().put("version", 1).put("sections", sections).toString()
+    }
+
     /** Global DSH instructions ($DSH_HOME/AGENTS.md); left alone once the user removes the marker. */
-    fun writeAgentsMd(
+    internal fun writeAgentsMd(
         rootfs: File,
         phoneStorage: Boolean,
         phoneControl: Boolean = false,
         visualReplies: Boolean = true,
         directEngine: Boolean = false,
         nativeLocale: String = "zh-CN",
+        overrides: Map<String, SectionOverride> = emptyMap(),
     ) {
         try {
             val file = File(rootfs, "root/.dsh/AGENTS.md")
@@ -177,42 +335,9 @@ object GuestSetup {
             val existing = source?.readText()
             if (Files.exists(file.toPath(), LinkOption.NOFOLLOW_LINKS) &&
                 existing?.startsWith(AGENTS_MARKER) != true) return
-            val english = nativeLocale == "en"
-            val instructions = if (english) AGENTS_MD_EN else AGENTS_MD
-            val environment = if (directEngine) {
-                val directInstructions = if (english) {
-                    instructions.replace(DIRECT_ENVIRONMENT_FROM_EN, DIRECT_ENVIRONMENT_TO_EN)
-                } else {
-                    // l10n:keep agent prompt
-                    instructions.replace("Ubuntu 24.04 环境里（proot，免 Root）", "Ubuntu 24.04 运行环境里（引擎直接启动，bash/git/python/apt 工具仍经 proot）")
-                }
-                val pathNote = if (english) DIRECT_PATH_NOTE_EN else {
-                    // l10n:keep agent prompt
-                    "\n- 文件工具、会话目录、@ 引用、AGENTS 和 skills 使用同一个完整绝对路径；该路径在 shell 内也同名可见。旧的 `/root` 路径仍可用于文件工具。shell 的输出不改写，不要删除路径的前缀。\n"
-                }
-                directInstructions.replace("`/root/workspace`", "`${rootfs.canonicalPath}/root/workspace`") + pathNote
-            } else instructions
-            val text = environment.replace(
-                "{STORAGE_LINE}",
-                if (phoneStorage) {
-                    if (english) STORAGE_GRANTED_EN else {
-                        // l10n:keep agent prompt
-                        "用户已授权访问手机存储：手机内部存储挂载在 `/sdcard`（`/root/手机存储` 是它的快捷方式；相册在 `/sdcard/DCIM`，下载在 `/sdcard/Download`）。改动或删除用户文件前先说明并确认；给用户的产出文件放到 `/sdcard/Download/DSH-Go/`。"
-                    }
-                } else {
-                    if (english) STORAGE_UNAVAILABLE_EN else {
-                        // l10n:keep agent prompt
-                        "手机相册、下载等用户文件不在这个环境里，看不到；如需访问，请用户在 App 设置里打开「访问手机文件」。"
-                    }
-                },
-            ) + (if (visualReplies) {
-                if (english) DSH_UI_SECTION_EN else DSH_UI_SECTION
-            } else "") + (if (phoneControl) {
-                if (english) PhoneGuest.AGENTS_SECTION_EN else PhoneGuest.AGENTS_SECTION
-            } else "") + (if (english) DIAGNOSTICS_SECTION_EN else DIAGNOSTICS_SECTION).replace(
-                "{PATH}",
-                if (directEngine) "${rootfs.canonicalPath}/root/.dsh/dsh-app/diagnostics.md"
-                else "\$DSH_HOME/dsh-app/diagnostics.md",
+            val text = composeInstructions(
+                rootfs, phoneStorage, phoneControl, visualReplies, directEngine,
+                english = nativeLocale == "en", overrides = overrides,
             )
             file.parentFile?.mkdirs()
             // Resolve tawc tokens for reading only; atomic replacement keeps backups unchanged.

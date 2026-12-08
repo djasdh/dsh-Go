@@ -379,6 +379,50 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         null
     }
 
+    /** The managed AGENTS.md sections and the user's overrides, for the prompt injection cards. */
+    fun promptSections(): Map<String, Any?> {
+        val rootfs = runCatching { installer.rootfs }.getOrNull()?.takeIf { it.isDirectory }
+        val direct = process?.executionMode == "direct" || (process == null && directEngine().enabled)
+        return mapOf(
+            "platform" to "android",
+            "installed" to (rootfs != null),
+            "sections" to GuestSetup.previewSections(
+                rootfs,
+                pendingPhoneStorage && PhoneStorage.isGranted(app),
+                PhoneControl.switchedOn(app),
+                pendingVisualReplies,
+                direct,
+                AppStrings.isEnglish(app),
+                GuestSetup.parseOverrides(prefs.getString(K_PROMPT_OVERRIDES, null)),
+            ),
+        )
+    }
+
+    /** Saves one section override and rewrites this run's AGENTS.md when the engine is installed. */
+    fun setPromptSection(id: String, enabled: Boolean, text: String?): Map<String, Any?> {
+        val overrides = GuestSetup.parseOverrides(prefs.getString(K_PROMPT_OVERRIDES, null)).toMutableMap()
+        overrides[id] = GuestSetup.SectionOverride(enabled, text?.takeIf { it.isNotBlank() })
+        val clean = overrides.filterKeys { it in GuestSetup.SECTION_IDS }
+        prefs.edit().putString(K_PROMPT_OVERRIDES, GuestSetup.encodeOverrides(clean)).apply()
+        rewriteAgentsMd(clean)
+        return promptSections()
+    }
+
+    private fun rewriteAgentsMd(overrides: Map<String, GuestSetup.SectionOverride>) {
+        if (currentModeSafe()) return
+        val rootfs = runCatching { installer.rootfs }.getOrNull()?.takeIf { it.isDirectory } ?: return
+        val direct = process?.executionMode == "direct" || (process == null && directEngine().enabled)
+        GuestSetup.writeAgentsMd(
+            rootfs,
+            pendingPhoneStorage && PhoneStorage.isGranted(app),
+            phoneControl = PhoneControl.switchedOn(app),
+            visualReplies = pendingVisualReplies,
+            directEngine = direct,
+            nativeLocale = if (AppStrings.isEnglish(app)) "en" else "zh-CN",
+            overrides = overrides,
+        )
+    }
+
     fun stop() {
         synchronized(this) {
             serviceRecovery.clear()
@@ -686,6 +730,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                     if (!safe) GuestSetup.writeAgentsMd(
                         installer.rootfs, storage, phone && PhoneControl.switchedOn(app), pendingVisualReplies, actualDirect,
                         nativeLocale = if (AppStrings.isEnglish(app)) "en" else "zh-CN",
+                        overrides = GuestSetup.parseOverrides(prefs.getString(K_PROMPT_OVERRIDES, null)),
                     )
                 }
                 if (phone) PhoneControl.get(app).launched(p.phoneMounted)
@@ -1316,6 +1361,8 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         private const val K_TAWC_ENGINE = "tawcEngine"
         /** Runtime version tawcroot failed to start DSH with. */
         private const val K_TAWC_FAILED = "tawcEngineFailedRuntime"
+        /** User overrides for the managed AGENTS.md sections (prompt injection cards). */
+        private const val K_PROMPT_OVERRIDES = "promptOverrides.v1"
         private const val MAIN_FAILURE_LOG = "failure-normal.log"
         private const val LATEST_FAILURE_LOG = "failure-latest.log"
 

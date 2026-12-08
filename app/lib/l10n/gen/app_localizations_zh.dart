@@ -9135,6 +9135,90 @@ class L10nZh extends L10n {
   }
 
   @override
+  String get promptInjectionsTitle => '提示词注入';
+
+  @override
+  String get promptInjectionsSummary => '管理 App 写入引擎的系统提示';
+
+  @override
+  String get promptInjectionsIntro => '这些内容由 DSH Go 在每次启动时写入本机引擎的 AGENTS.md。修改后重启引擎生效；iOS 和鸿蒙版暂不支持。';
+
+  @override
+  String get promptInjectionsAndroidOnly => '提示词注入卡片目前只支持 Android 本机引擎。';
+
+  @override
+  String get promptInjectionsLocalOnly => '只对本机引擎生效；远程主机的 AGENTS.md 不在这里修改。';
+
+  @override
+  String get promptSectionEnvironment => '运行环境';
+
+  @override
+  String get promptSectionDshUi => '可视化回复';
+
+  @override
+  String get promptSectionPhone => '手机操控规则';
+
+  @override
+  String get promptSectionDiagnostics => '本机诊断';
+
+  @override
+  String get promptSectionTools => '手机工具';
+
+  @override
+  String get promptSectionToolsSummary => '由「手机操控」开关控制，不能在这里编辑。';
+
+  @override
+  String get promptSectionToolsValue => 'mcp__phone__*';
+
+  @override
+  String get promptSectionDefault => '默认';
+
+  @override
+  String get promptSectionModified => '已修改';
+
+  @override
+  String get promptSectionDisabled => '已关闭';
+
+  @override
+  String get promptSectionUnavailable => '当前设置下不注入';
+
+  @override
+  String get promptSectionEdit => '编辑';
+
+  @override
+  String get promptSectionEditHint => '保存后重启引擎生效';
+
+  @override
+  String get promptSectionReset => '恢复默认';
+
+  @override
+  String get promptSectionSave => '保存';
+
+  @override
+  String get promptSectionEmpty => '内容为空';
+
+  @override
+  String get promptSectionFailed => '保存失败，请重试';
+
+  @override
+  String get promptSectionTooLong => '内容过长（最多 64 KB）';
+
+  @override
+  String get promptSectionRestart => '重启引擎后生效';
+
+  @override
+  String get promptSectionPhoneOff => '手机操控关闭时不会注入';
+
+  @override
+  String get promptSectionVisualOff => '可视化回复关闭时不会注入';
+
+  @override
+  String get promptSectionDefaultText => '默认内容';
+
+  @override
+  String get searchKwPromptInjections => '提示词,注入,AGENTS,prompt,injection';
+
+  @override
   String get featuresCordisSubtitle => '动态插件 · 引擎重启后清空';
 
   @override

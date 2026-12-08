@@ -62,6 +62,7 @@ import 'notification_settings.dart';
 import 'performance_page.dart';
 import 'personalization_page.dart';
 import 'privacy_page.dart';
+import 'prompt_injections_page.dart';
 import 'search/settings_search_page.dart';
 import 'settings_widgets.dart';
 import 'system_access_page.dart';
@@ -167,6 +168,13 @@ class SettingsScreen extends ConsumerWidget {
               value: text(prefs),
               onTap: () => _push(context, const PersonalizationPage()),
             ),
+            if (android)
+              SettingsTile(
+                icon: AppIcons.document,
+                tint: SettingsHues.ai,
+                spot: SettingsIndex.entry(SettingsPageId.promptInjections),
+                onTap: () => _push(context, const PromptInjectionsPage()),
+              ),
           ],
         ),
         SettingsSection(

@@ -118,6 +118,18 @@ class RuntimePlugin :
                 result.success(if (markdown == null || markdown.length > 256 * 1024) null else controller.publishDiagnostics(markdown, manual = manual,
                     collectedAt = call.argument<Any?>("collectedAt"), sections = call.argument<Any?>("sections")))
             }
+            "promptSections" -> result.success(controller.promptSections())
+            "setPromptSection" -> {
+                val id = call.argument<String>("id")
+                val text = call.argument<String>("text")
+                when {
+                    id == null || id !in GuestSetup.SECTION_IDS ->
+                        result.error("bad_section", "unknown prompt section", null)
+                    text != null && text.length > GuestSetup.MAX_SECTION_CHARS ->
+                        result.error("text_too_long", "prompt section is too long", null)
+                    else -> result.success(controller.setPromptSection(id, call.argument<Boolean>("enabled") != false, text))
+                }
+            }
             "installManagedSkill" -> {
                 val owner = managedSkillOwner
                 if (owner == null) result.success(mapOf("result" to null, "current" to false, "reason" to "stale"))

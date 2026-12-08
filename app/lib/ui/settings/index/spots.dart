@@ -67,6 +67,7 @@ enum SettingsPageId {
   personalization,
   replyPrefs,
   agentPresets,
+  promptInjections,
   phone,
   phoneAppRules,
   phoneAlwaysAllow,
@@ -417,6 +418,15 @@ final _pages = <SettingsPageMeta>[
     parent: SettingsPageId.personalization,
     keywords: (l) => l.searchKwAgentPresets,
     links: const ['agent-presets'],
+  ),
+  SettingsPageMeta(
+    SettingsPageId.promptInjections,
+    title: (l) => l.promptInjectionsTitle,
+    group: _ai,
+    keywords: (l) => l.searchKwPromptInjections,
+    condition: SpotCondition.localHost,
+    links: const ['prompt-injections'],
+    androidOnly: true,
   ),
   // 能力
   SettingsPageMeta(
