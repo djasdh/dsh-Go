@@ -86,6 +86,16 @@ class PhoneCore(
     // serial with that body, not a mutable Core-wide field or a fresh lookup when say runs.
     private val executionStatus = ThreadLocal<((() -> Unit) -> Boolean)>()
 
+    /**
+     * One handler per [PhoneToolCatalog] spec, so `tools/list` and dispatch share the same fixed
+     * definitions. Binding is eager: a catalog entry without an implementation fails immediately.
+     */
+    private val toolRegistry: PhoneToolRegistry = PhoneToolRegistry.bind(toolHandlers(),
+        mapOf(FOCUS_TEXT to PhoneToolHandler { focusText(it.args, it.scope, it.owner) }))
+
+    /** The fixed specs this Core dispatches, in catalog order; `tools/list` serves exactly these. */
+    internal fun catalogJson(): List<Map<String, Any?>> = toolRegistry.listJson()
+
     /** The overlay's status line; 免确认 stays visible the whole time nothing is asked. */
     private fun say(owner: PhoneTasks.Owner, text: String) {
         if (!current(owner)) return
@@ -146,7 +156,7 @@ class PhoneCore(
      */
     @Volatile private var refusal: Pair<PhoneTasks.Owner, HandoffCause>? = null
 
-    private data class Out(
+    internal data class Out(
         val text: String,
         val error: Boolean = false,
         val screen: ScreenSnapshot? = null,
@@ -403,7 +413,7 @@ class PhoneCore(
 
     private class DeadlineBeforeDispatch : Exception()
 
-    private class DispatchDeadline(val remainingMs: () -> Long, private val admissionDeadlineReached: () -> Boolean?) {
+    internal class DispatchDeadline(val remainingMs: () -> Long, private val admissionDeadlineReached: () -> Boolean?) {
         val reached = AtomicBoolean(false)
         val cancelled = AtomicBoolean(false)
         fun wasCancelled() = cancelled.get() || admissionDeadlineReached() == false
@@ -427,7 +437,7 @@ class PhoneCore(
         "本次手机调用总期限已到，已停止继续操作；已开始的步骤可能已有部分效果，请先核对，不要自动重试。", // l10n:keep
         error = true, summary = summary, decision = "timeout")
 
-    private data class WorkerCheckpoint(val progress: RuntimeProgress, val inputReceipt: String? = null)
+    internal data class WorkerCheckpoint(val progress: RuntimeProgress, val inputReceipt: String? = null)
 
     private data class InputReceipt(val step: Int, val prepared: Boolean = false,
                                     val textApplied: Boolean = false, val completed: Boolean = false) {
@@ -700,31 +710,63 @@ class PhoneCore(
             }
             if (!current(owner)) return stoppedOut(name)
             if (call.replay != null) return replay(call, scope, owner)
-            return when (name) {
-                PhoneToolCatalog.ANDROID_SHELL -> androidShell(a, scope, owner)
-                PhoneToolCatalog.APPS -> apps(a, owner)
-                PhoneToolCatalog.OPEN -> if (call.runtimePlan != null)
-                    runPlan(call, scope, owner, deadline, deadlineElapsedMs, legacy = true, progress = progress, systemReceipt = systemReceipt)
-                    else open(call, scope, owner, systemReceipt = systemReceipt, deadline = deadline)
-                PhoneToolCatalog.INTENT -> intent(call, scope, owner, deadline)
-                PhoneToolCatalog.CALENDAR_LIST -> calendarList(a, owner)
-                PhoneToolCatalog.NOTIFY -> notify(a, owner)
-                PhoneToolCatalog.CLIPBOARD -> clipboard(a, owner)
-                PhoneToolCatalog.SCREEN -> screen(a, owner)
-                PhoneToolCatalog.COLLECT -> if (call.runtimePlan != null) runPlan(call, scope, owner, deadline, deadlineElapsedMs, legacy = true, progress = progress) else collect(a, owner, deadline = deadline)
-                FOCUS_TEXT -> focusText(a, scope, owner)
-                PhoneToolCatalog.RUN -> runPlan(call, scope, owner, deadline, deadlineElapsedMs, progress = progress, systemReceipt = systemReceipt)
-                PhoneToolCatalog.TAP, PhoneToolCatalog.TYPE, PhoneToolCatalog.SCROLL ->
-                    if (call.runtimePlan != null) runPlan(call, scope, owner, deadline, deadlineElapsedMs, legacy = !a.provided(literalParameter(name)), progress = progress, systemReceipt = systemReceipt) else act(name, a, scope, owner, deadline = deadline, operatorWriteRetry = call.operatorWriteRetry)
-                PhoneToolCatalog.TAP_XY -> act(name, a, scope, owner, deadline = deadline)
-                PhoneToolCatalog.KEY -> if (call.runtimePlan != null) runPlan(call, scope, owner, deadline, deadlineElapsedMs, legacy = true, progress = progress) else key(a, owner, deadline = deadline)
-                PhoneToolCatalog.HANDOFF -> handoff(a, scope, owner, call.userTakeover)
+            return toolRegistry.dispatch(PhoneToolCall(name, a, scope, owner, call,
+                progress = progress, systemReceipt = systemReceipt,
+                deadline = deadline, deadlineElapsedMs = deadlineElapsedMs))
                 // l10n:keep agent tool result
-                else -> Out("没有这个手机工具：$name", error = true)
-            }
+                ?: Out("没有这个手机工具：$name", error = true)
         } finally {
             executionStatus.remove()
         }
+    }
+
+    /**
+     * The executable half of the fixed tool set. Keys must match [PhoneToolCatalog.tools] exactly;
+     * [PhoneToolRegistry.bind] enforces that, and handlers call the same private functions as before.
+     */
+    private fun toolHandlers(): Map<String, PhoneToolHandler> {
+        val literal = PhoneToolHandler { call ->
+            if (call.prepared.runtimePlan != null)
+                runPlan(call.prepared, call.scope, call.owner, call.deadline, call.deadlineElapsedMs,
+                    legacy = !call.args.provided(literalParameter(call.name)), progress = call.progress, systemReceipt = call.systemReceipt)
+            else act(call.name, call.args, call.scope, call.owner, deadline = call.deadline, operatorWriteRetry = call.prepared.operatorWriteRetry)
+        }
+        return mapOf(
+            PhoneToolCatalog.ANDROID_SHELL to PhoneToolHandler { androidShell(it.args, it.scope, it.owner) },
+            PhoneToolCatalog.APPS to PhoneToolHandler { apps(it.args, it.owner) },
+            PhoneToolCatalog.OPEN to PhoneToolHandler {
+                if (it.prepared.runtimePlan != null)
+                    runPlan(it.prepared, it.scope, it.owner, it.deadline, it.deadlineElapsedMs,
+                        legacy = true, progress = it.progress, systemReceipt = it.systemReceipt)
+                else open(it.prepared, it.scope, it.owner, systemReceipt = it.systemReceipt, deadline = it.deadline)
+            },
+            PhoneToolCatalog.INTENT to PhoneToolHandler { intent(it.prepared, it.scope, it.owner, it.deadline) },
+            PhoneToolCatalog.CALENDAR_LIST to PhoneToolHandler { calendarList(it.args, it.owner) },
+            PhoneToolCatalog.NOTIFY to PhoneToolHandler { notify(it.args, it.owner) },
+            PhoneToolCatalog.CLIPBOARD to PhoneToolHandler { clipboard(it.args, it.owner) },
+            PhoneToolCatalog.SCREEN to PhoneToolHandler { screen(it.args, it.owner) },
+            PhoneToolCatalog.COLLECT to PhoneToolHandler {
+                if (it.prepared.runtimePlan != null)
+                    runPlan(it.prepared, it.scope, it.owner, it.deadline, it.deadlineElapsedMs,
+                        legacy = true, progress = it.progress)
+                else collect(it.args, it.owner, deadline = it.deadline)
+            },
+            PhoneToolCatalog.RUN to PhoneToolHandler {
+                runPlan(it.prepared, it.scope, it.owner, it.deadline, it.deadlineElapsedMs,
+                    progress = it.progress, systemReceipt = it.systemReceipt)
+            },
+            PhoneToolCatalog.TAP to literal,
+            PhoneToolCatalog.TYPE to literal,
+            PhoneToolCatalog.SCROLL to literal,
+            PhoneToolCatalog.TAP_XY to PhoneToolHandler { act(it.name, it.args, it.scope, it.owner, deadline = it.deadline) },
+            PhoneToolCatalog.KEY to PhoneToolHandler {
+                if (it.prepared.runtimePlan != null)
+                    runPlan(it.prepared, it.scope, it.owner, it.deadline, it.deadlineElapsedMs,
+                        legacy = true, progress = it.progress)
+                else key(it.args, it.owner, deadline = it.deadline)
+            },
+            PhoneToolCatalog.HANDOFF to PhoneToolHandler { handoff(it.args, it.scope, it.owner, it.prepared.userTakeover) },
+        )
     }
 
     private fun current(owner: PhoneTasks.Owner): Boolean =

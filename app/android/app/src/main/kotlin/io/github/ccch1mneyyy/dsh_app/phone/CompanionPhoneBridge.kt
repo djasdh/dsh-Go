@@ -40,9 +40,9 @@ internal class CompanionPhoneBridge(
     private val tools = PhoneToolCatalog.tools.filter {
         it.name != PhoneToolCatalog.DIAGNOSTICS && it.name != PhoneToolCatalog.TAP_XY
     }.map {
-        if (it.name == PhoneToolCatalog.SCREEN) PhoneToolCatalog.Tool(it.name,
+        if (it.name == PhoneToolCatalog.SCREEN) PhoneToolSpec(it.name,
             "读当前屏幕的文字和元素。编号只在本屏有效，background:true 读后台屏。无法核对目标就 handoff。", // l10n:keep agent tool catalog
-            it.properties - "image", it.required)
+            it.properties - "image", it.required, screenTool = true)
         else it
     }
     private val names = tools.map { it.name }.toSet()
