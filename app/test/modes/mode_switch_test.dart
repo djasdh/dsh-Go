@@ -25,18 +25,13 @@ Widget _app(Widget home) => ProviderScope(
 );
 
 void main() {
-  testWidgets('a launch opens straight into the startup mode, and back lands in 工作', (tester) async {
+  testWidgets('a stored tavern startup no longer opens on launch', (tester) async {
     SharedPreferences.setMockInitialValues({AppModeController.key: 'tavern'});
     await tester.pumpWidget(_app(const ModeLaunch(child: Text('工作首页'))));
     await tester.pumpAndSettle();
 
-    expect(find.byType(TavernHomePage), findsOneWidget);
-    expect(find.text('林晚'), findsOneWidget);
-
-    tester.state<NavigatorState>(find.byType(Navigator)).pop();
-    await tester.pumpAndSettle();
-    expect(find.byType(TavernHomePage), findsNothing);
     expect(find.text('工作首页'), findsOneWidget);
+    expect(find.byType(TavernHomePage), findsNothing);
   });
 
   testWidgets('工作 as the startup mode shows the home and opens nothing', (tester) async {

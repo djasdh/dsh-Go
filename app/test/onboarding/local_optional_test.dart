@@ -333,7 +333,7 @@ void main() {
 
     testWidgets('远程主机 → pick a host → home, nothing installed', (tester) async {
       final (runtime, container) = await pumpGate(tester);
-      expect(find.text('想怎么用 dsh-Go？'), findsOneWidget);
+      expect(find.text('DSH 在哪里运行？'), findsOneWidget);
       await chooseRemote(tester);
       expect(find.byType(RemoteScreen), findsOneWidget);
 
@@ -352,20 +352,16 @@ void main() {
       await tester.binding.handlePopRoute();
       await _frames(tester);
       expect(find.byType(RemoteScreen), findsNothing);
-      expect(find.text('想怎么用 dsh-Go？'), findsOneWidget);
+      expect(find.text('DSH 在哪里运行？'), findsOneWidget);
       expect(container.read(onboardingPrefsProvider).localDeclined, isFalse);
       expect(runtime.calls, isEmpty);
     });
 
-    testWidgets('和角色聊天 → home in 酒馆, nothing installed and no key asked for', (tester) async {
+    testWidgets('酒馆入口已下线: the runtime question offers no tavern card', (tester) async {
       final (runtime, container) = await pumpGate(tester);
-      await tester.tap(find.byKey(const ValueKey('runtime-option-tavern')));
-      await tester.pump(const Duration(milliseconds: 300));
-      await tester.tap(find.widgetWithText(FilledButton, '继续'));
-      await _frames(tester);
-      expect(find.text('home'), findsOneWidget);
-      expect(container.read(onboardingPrefsProvider).localDeclined, isTrue);
-      expect(container.read(appModeProvider).startup, AppMode.tavern);
+      expect(find.text('DSH 在哪里运行？'), findsOneWidget);
+      expect(find.byKey(const ValueKey('runtime-option-tavern')), findsNothing);
+      expect(container.read(appModeProvider).startup, AppMode.work);
       expect(runtime.calls, isEmpty);
     });
 
