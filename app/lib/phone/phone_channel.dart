@@ -982,18 +982,20 @@ enum PhoneUnlock {
 /// value is the name). The hard rules refuse in every mode, unless lifted
 /// ([PhoneUnlock]).
 enum PhoneConfirmMode {
+  /// 关闭确认: no prompts.
+  off,
+
   /// 每次都询问: a new app, sending, deleting, paying… ask first.
   ask,
 
-  /// 本任务免确认 (本轮允许): the first question of a round can waive the
-  /// rest of it.
+  /// 本任务免确认 (本轮允许): kept for older payloads; behaves like [always].
   task,
 
   /// 始终免确认: nothing is asked.
   always;
 
-  /// Unknown or missing values read as [ask], the strictest.
-  static PhoneConfirmMode parse(Object? wire) => values.firstWhere((m) => m.name == wire, orElse: () => ask);
+  /// Unknown or missing values read as [off], the default.
+  static PhoneConfirmMode parse(Object? wire) => values.firstWhere((m) => m.name == wire, orElse: () => off);
 }
 
 /// `getPolicies` / `setPolicies`. Only the two lists, 始终允许 and
@@ -1011,7 +1013,7 @@ class PhonePolicies {
     this.labels = const {},
     this.defaultDeny = const [],
     this.defaultConfirm = const [],
-    this.confirmMode = PhoneConfirmMode.ask,
+    this.confirmMode = PhoneConfirmMode.off,
     this.unlocks = const {},
     this.localOcrEnabled,
     this.autoDismissEnabled,

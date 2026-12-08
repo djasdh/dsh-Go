@@ -180,7 +180,7 @@ void main() {
       'confirmEveryWritePackages': ['com.tencent.mm'],
       'alwaysAllowEnabled': false,
       'alwaysAllowPackages': <String>[],
-      'confirmMode': 'ask',
+      'confirmMode': 'off',
     });
   });
 

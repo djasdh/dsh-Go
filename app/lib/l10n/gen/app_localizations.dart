@@ -25746,6 +25746,12 @@ abstract class L10n {
   /// **'配对'**
   String get phoneDndPair;
 
+  /// No description provided for @phoneConfirmOff.
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭确认'**
+  String get phoneConfirmOff;
+
   /// No description provided for @phoneConfirmAsk.
   ///
   /// In zh, this message translates to:
@@ -25763,6 +25769,12 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'始终免确认'**
   String get phoneConfirmAlways;
+
+  /// No description provided for @phoneConfirmOffHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'不弹确认，直接操作'**
+  String get phoneConfirmOffHint;
 
   /// No description provided for @phoneConfirmAskHint.
   ///

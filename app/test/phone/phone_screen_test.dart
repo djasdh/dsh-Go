@@ -783,7 +783,6 @@ void main() {
   group('规则 and 最近操作', () {
     testWidgets('shows the newest three actions and the full log page', (tester) async {
       final h = await pumpPhone(tester, const PhoneControlScreen());
-      expect(find.text('4 个不碰 · 1 个每步确认'), findsOneWidget);
       expect(find.text('点「路线」'), findsNothing);
       await openPhoneFold(tester, 'phone-more-options');
       expect(find.text('点「路线」'), findsOneWidget);

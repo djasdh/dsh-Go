@@ -68,17 +68,19 @@ void main() {
     void expectPicked(WidgetTester tester, bool on) =>
         expect(tester.getSemantics(find.text('手机操控')), isSemantics(isChecked: on, hasCheckedState: true));
 
-    testWidgets('after the disclosure: two ways, neither chosen, the key waits for one', (tester) async {
+    testWidgets('after the disclosure: three ways, none chosen, the key waits for one', (tester) async {
       await pump(tester);
       await _tapText(tester, '手机操控');
       await _tapText(tester, '同意并开启');
       expect(find.byType(PhoneModeSheet), findsOneWidget);
       expect(find.text('选择确认方式'), findsOneWidget);
       expect(find.text('随时可在设置里更改'), findsOneWidget);
+      expect(find.text('关闭确认'), findsOneWidget);
+      expect(find.text('不弹确认，直接操作'), findsOneWidget);
       expect(find.text('关键步骤先问我'), findsOneWidget);
       expect(find.text('进新 App、发送、删除、付款前先问'), findsOneWidget);
       expect(find.text('全程自动'), findsOneWidget);
-      for (final mode in ['ask', 'always']) {
+      for (final mode in ['off', 'ask', 'always']) {
         expect(
           tester.getSemantics(find.byKey(ValueKey('phone-mode-$mode'))),
           isSemantics(isChecked: false, hasCheckedState: true, isInMutuallyExclusiveGroup: true),

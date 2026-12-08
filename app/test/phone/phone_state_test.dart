@@ -280,7 +280,7 @@ void main() {
       'confirmEveryWritePackages': <String>[],
       'alwaysAllowEnabled': false,
       'alwaysAllowPackages': <String>[],
-      'confirmMode': 'ask',
+      'confirmMode': 'off',
     });
     final s = c.read(phoneProvider);
     expect(s.policies!.ruleFor('com.tencent.mm'), AppRule.normal);

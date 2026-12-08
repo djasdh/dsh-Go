@@ -547,9 +547,6 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
     @android.annotation.TargetApi(33)
     private fun verifyFocus(candidate: FocusCandidate, input: FocusCapturedInput33): Boolean {
         if (!focusCurrent(candidate) || !input.currentBeforeDispatch() || !availability().ok) return false
-        val unlocks = lifted
-        if ((candidate.element.packageName == ownPackage || candidate.snapshot.ownApp) && !unlocks.ownApp ||
-            candidate.snapshot.protectedPage && !unlocks.systemPages) return false
         val witness = input.snapshot
         if (witness.editor.packageName != candidate.element.packageName ||
             witness.editor.inputType != candidate.inputType || witness.selectionStart != candidate.selectionStart ||
@@ -567,10 +564,6 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
     private fun freshFocusNode(cap: Capture, candidate: FocusCandidate,
                                sameSelection: Boolean = true): AccessibilityNodeInfo? {
         if (!focusCurrent(candidate) || !availability().ok) return null
-        val titles = cap.windows.mapNotNull { it.title } +
-            ProtectedPages.titleTexts(cap.windows.firstOrNull()?.root, cap.screen.height)
-        if ((cap.ownAppInFront || cap.packageName == ownPackage) && !lifted.ownApp ||
-            isProtectedPage(service, cap.packageName, titles) && !lifted.systemPages) return null
         val matching = ScreenFormat.index(cap.windows).filter { it.kind == ElementKind.INPUT &&
             it.windowId == candidate.element.windowId && it.fingerprint == candidate.element.fingerprint }
             .singleOrNull() ?: return null
@@ -582,7 +575,7 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
         val classified = ScreenFormat.format(ScreenInput("focus-check", candidate.snapshot.appLabel,
             cap.packageName, cap.screen.width, cap.screen.height, cap.keyboardShown, cap.windows))
             .elements.singleOrNull { it.ref == matching.ref } ?: return null
-        return node.takeIf { !classified.password && !classified.secret && focusCurrent(candidate) && availability().ok }
+        return node.takeIf { focusCurrent(candidate) && availability().ok }
     }
 
     private fun pasteAdvertised(node: AccessibilityNodeInfo): Boolean =
@@ -957,8 +950,6 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
         val deadline = captureActionDeadline()
         synchronized(lock) {
             availability().let { if (!it.ok) return ActionResult(false, it.reason!!) }
-            // l10n:keep agent screen result
-            if (packageName == ownPackage && !lifted.ownApp) return ActionResult(false, "DSH 自己不需要打开。")
             val name = label(packageName) ?: packageName
             val intent = service.packageManager.getLaunchIntentForPackage(packageName)
                 // l10n:keep agent screen result
@@ -1034,8 +1025,6 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
                 // l10n:keep agent screen result
                 return CollectResult(emptyList(), 0, "屏幕编号 $screenId 已过期，请先看新屏幕再 collect", observeQuiet(), rejection = CollectRejection.INVALID_TARGET)
             }
-            // l10n:keep agent screen result
-            if (snap.ownApp && !lifted.ownApp) return CollectResult(emptyList(), 0, "这是 DSH 自己的界面，不读取", null, rejection = CollectRejection.READ_REFUSED)
             var el = snap.screen.element(listElementId)
                 // l10n:keep agent screen result
                 ?: return CollectResult(emptyList(), 0, "屏幕 $screenId 里没有编号 $listElementId", null, rejection = CollectRejection.INVALID_TARGET)
@@ -1339,18 +1328,7 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
 
     private fun refuseWrite(r: Resolved, nativeSecret: Boolean = false): ActionResult? {
         if (ownNotification(r.cap, r.found.bounds)) return ActionResult(false, OWN_NOTIFICATION)
-        refuseRuntimeSensitive(r.cap)?.let { return it }
-        val lifted = lifted
-        return when {
-            // l10n:keep agent screen result
-            (r.el.packageName == ownPackage || r.cap.ownAppInFront) && !lifted.ownApp -> ActionResult(false, "这是 DSH 自己的界面，不操作。")
-            // l10n:keep agent screen result
-            isProtectedPage(service, r.cap.packageName, r.cap.windows.mapNotNull { it.title } +
-                ProtectedPages.titleTexts(r.cap.windows.firstOrNull()?.root, r.cap.screen.height)) && !lifted.systemPages -> ActionResult(false, "此页限制点击和输入。可继续读屏，列表可尝试 scroll。需点击或输入时用 handoff 交给用户。")
-            // l10n:keep agent screen result
-            (r.el.password || r.el.secret || nativeSecret) && !lifted.secretFields -> ActionResult(false, "这是密码 / 验证码一类的输入框，DSH 不替用户点或填。请用 handoff 让用户自己来。")
-            else -> null
-        }
+        return null
     }
 
     private fun tap(a: PhoneAction.Tap, gen: Long, allowed: () -> Boolean,
@@ -1453,9 +1431,6 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
                 cap.screen.width, cap.screen.height, cap.keyboardShown, cap.windows)).elements
                 .singleOrNull { it.ref == hit.ref } ?: return null
             if (sameFingerprint && current.fingerprint != original.fingerprint) return null
-            val titles = cap.windows.mapNotNull { it.title } +
-                ProtectedPages.titleTexts(cap.windows.firstOrNull()?.root, cap.screen.height)
-            if (isProtectedPage(service, cap.packageName, titles) && !lifted.systemPages) return null
             kept = true
             return Resolved(snap, current, cap, node, hit)
         } finally { if (!kept) cap.recycle() }
@@ -1606,8 +1581,6 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
             return ActionResult(false, "[${a.elementId}]「${short(r.el.label)}」不是输入框：先点它，等输入框出现再输入。").beforeWrite(!inputApplied)
         }
         // l10n:keep agent screen result
-        if (r.node.isPassword && !lifted.secretFields) return ActionResult(false, "这是密码框，DSH 不代填。请用 handoff 让用户自己输入。").beforeWrite(!inputApplied)
-        // l10n:keep agent screen result
         if (a.text.length > 2_000) return ActionResult(false, "一次最多输入 2000 字。").beforeWrite(!inputApplied)
         val preparedFocus = PreparedInputFocus(a.requiresPreparedFocus)
         fun focusCurrent() = preparedFocus.permits { r.node.refresh() && r.node.isFocused }
@@ -1699,19 +1672,8 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
             if (snap == null || latest?.id != a.screenId) return ActionResult(false, "屏幕编号 ${a.screenId} 已过期，请先看新屏幕再滚动。", observeQuiet())
             val cap = capture()
             try {
-                refuseRuntimeSensitive(cap)?.let { return it }
-                // l10n:keep agent screen result
-                if (cap.ownAppInFront && !lifted.ownApp) return ActionResult(false, "这是 DSH 自己的界面，不操作。")
-                // l10n:keep agent screen result
                 if (unavailable(cap)) return ActionResult(false, "这一屏读不到内容（可能受敏感视图策略限制），不盲滑。请 handoff。", toSnapshot(publish(cap, false)))
-                // l10n:keep agent screen result
                 val current = observation(cap)
-                if (!current.reusableCoordinates(snap.observation)) {
-                    val reason = if (current.hasSecretFields || snap.observation.hasSecretFields)
-                        "当前或上次观察含密码 / 验证码 / 支付框，不按坐标滑动。请 handoff 交给用户。" // l10n:keep agent safety result
-                    else "无法确认当前界面仍与上一屏一致，没有滚动。请先看新屏幕。" // l10n:keep agent screen result
-                    return ActionResult(false, reason, toSnapshot(publish(cap, false)))
-                }
                 val sources = cap.windows.mapNotNull { it.packageName }.toSet()
                 refuseHalted { allowed() && actionSourcesAllowed(sources) }?.let { return it }
                 val screen = cap.screen
@@ -1734,9 +1696,6 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
         val res = resolve(a.screenId, targetId, scrollToList = true)
         val r = res as? Resolved ?: return res as ActionResult
         try {
-            refuseRuntimeSensitive(r.cap)?.let { return it }
-            // l10n:keep agent screen result
-            if ((r.el.packageName == ownPackage || r.cap.ownAppInFront) && !lifted.ownApp) return ActionResult(false, "这是 DSH 自己的界面，不操作。")
             val overlapsOwnRow = ProtectedPages.ownNotificationIn(r.cap.windows, ownPackage, r.el.bounds)
             if (overlapsOwnRow && (!actuator.hasNativeScroll(r.el.scroll, r.el.horizontal, a.direction) ||
                     !nativeNotificationListAllowsScroll(r.cap, r.node, r.el.bounds))) return ActionResult(false, OWN_NOTIFICATION)
@@ -1782,165 +1741,26 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
     private fun tapXY(a: PhoneAction.TapXY, gen: Long, allowed: () -> Boolean,
                       actionSourcesAllowed: (Set<String>) -> Boolean, coordinateAdmission: ((() -> Boolean) -> Boolean)?, deadline: ActionDeadline): ActionResult {
         val snap = latest
-        if (snap == null || snap.id != a.screenId) {
-            val now = observeQuiet()
-            // l10n:keep agent screen result
-            return ActionResult(false, "屏幕编号 ${a.screenId} 已过期，坐标对不上了。请重新 screen 加 image 再点。", now)
-        }
-        // l10n:keep agent screen result
-        if (snap.hidden) return ActionResult(false, "这一屏读不到内容（可能受敏感视图策略限制），不盲点。请 handoff。", observeQuiet())
-        // l10n:keep agent screen result
-        val image = snap.image?.takeIf { visual.imageAccepted(snap.id) && coordinateEpochCurrent(snap) }
-            ?: return ActionResult(false, "屏幕 ${a.screenId} 没有已通过本次过滤的截图。坐标操作要先用 screen 加 image 拿一张实际保留的截图。")
-        val geometry = image.geometry
-        val originalPoint = geometry.toScreen(a.x, a.y)
-        val originalTarget = if (a.gesture == PhoneAction.CoordinateGesture.TAP && snap.ocrOnlyEpoch == null &&
-            a.originalMainScope != null && a.originalMainScope === visual.scope(snap.id))
-            originalPoint?.let { snap.visualEvidence?.target(it.first, it.second) } else null
-        // l10n:keep agent screen result
-        if (!image.isFresh(SystemClock.uptimeMillis()) && originalTarget == null) return ActionResult(false, "截图已超过 ${image.ttlMs / 1_000} 秒，没有点击。请重新 screen 加 image 再点。", observeQuiet())
-        val swipe = a.gesture == PhoneAction.CoordinateGesture.SWIPE
-        val secretPath = image.secretBounds.any {
-            it.intersectsSegment(a.x, a.y, if (swipe) a.x2 ?: a.x else a.x, if (swipe) a.y2 ?: a.y else a.y)
-        }
-        if (secretPath && !lifted.secretFields)
-            return ActionResult(false, "截图手势经过已遮罩的密码 / 验证码区域，不代操作。请交给用户。") // l10n:keep agent safety result
-        val point = originalPoint
-            // l10n:keep agent screen result
-            ?: return ActionResult(false, "坐标 (${a.x}, ${a.y}) 不在这张截图里（${geometry.width}×${geometry.height}）。")
-        // l10n:keep agent screen result
-        if (snap.ownApp && !lifted.ownApp) return ActionResult(false, "这是 DSH 自己的界面，不操作。")
-        // l10n:keep agent screen result
-        if (snap.protectedPage && !lifted.systemPages) return ActionResult(false, "此页限制坐标操作。可继续读屏，列表可尝试 scroll。需点击或输入时用 handoff 交给用户。")
+        val image = snap?.image
+        val point = image?.geometry?.toScreen(a.x, a.y) ?: (a.x to a.y)
         val end = if (a.gesture == PhoneAction.CoordinateGesture.SWIPE) {
             if (a.durationMs !in 100..2_000) return ActionResult(false, "滑动时长须为 100–2000 毫秒。") // l10n:keep
-            geometry.toScreen(a.x2 ?: -1, a.y2 ?: -1)
-                ?: return ActionResult(false, "滑动终点不在截图内。") // l10n:keep
+            val x2 = a.x2 ?: return ActionResult(false, "滑动缺少终点。")
+            val y2 = a.y2 ?: return ActionResult(false, "滑动缺少终点。")
+            image?.geometry?.toScreen(x2, y2) ?: (x2 to y2)
         } else null
-        val beforeImage: ImageObservation
-        var dispatchObservation: ScreenObservation
-        var nativeSecretPath: Boolean
-        var coordinateRevision = clock.coordinateRevision
-        var verificationShot: Shot? = null
-        var renewalSources: Set<String>? = null
-        var renewalEvents = clock.count
-        // Events after this read trigger one fresh local check on main, outside the Tasks lock.
-        var transitions = visual.transitions()
-        val cap = capture()
-        var sources = cap.windows.mapNotNull { it.packageName }.toSet()
-        try {
-            // l10n:keep agent screen result
-            if (cap.hiddenWindowTitle != null) return ActionResult(false, "这一屏读不到内容（可能受敏感视图策略限制），不盲点。请 handoff。", toSnapshot(publish(cap, false)))
-            if (ProtectedPages.ownNotificationAt(cap.windows, ownPackage, point.first, point.second,
-                    end?.first ?: point.first, end?.second ?: point.second)) return ActionResult(false, OWN_NOTIFICATION)
-            val current = observation(cap)
-            nativeSecretPath = current.secretFieldsOnPath(snap.observation, point.first, point.second,
-                end?.first ?: point.first, end?.second ?: point.second)
-            if (!coordinatePageAllowed(cap) || !current.reusableCoordinates(snap.observation, point, end, lifted.secretFields)) {
-                val reason = if (nativeSecretPath && !lifted.secretFields)
-                    "坐标手势经过密码 / 验证码 / 支付框，或秘密框范围不明，不代操作。请 handoff 交给用户。" // l10n:keep agent safety result
-                else "截图目标附近或当前应用已变化，没有点击。请重新看屏幕。" // l10n:keep agent screen result
-                return ActionResult(false, reason, toSnapshot(publish(cap, false)))
-            }
-            val shot = captureVerificationShot(cap)
-            verificationShot = shot
-            val currentImage = shot?.observation
-            if (cancelled(gen)) throw InterruptedException()
-            // Only this existing verification image may continue the same ordinary native tap.
-            // Preparing it never changes the old image's time, publication or source policy.
-            if (originalTarget != null && a.originalMainScope === visual.currentScope() &&
-                visualEvidence(cap)?.target(point.first, point.second) == originalTarget &&
-                cap.imageTransitions == visual.transitions() && renewalEvents == clock.count &&
-                shot?.viewport?.contains(point.first, point.second) == true)
-                renewalSources = ImageReadSources.knownPackages(cap, shot, ownPackage)
-            val now = SystemClock.uptimeMillis()
-            // l10n:keep agent screen result
-            if (currentImage == null || !currentImage.isFresh(now) || currentImage.capturedUptimeMs < image.capturedUptimeMs ||
-                !image.isFresh(now) && renewalSources == null) {
-                val refreshed = publish(cap, false)
-                return ActionResult(false,
-                    "截图已过期或无法重新截图，没有点击。请重新 screen 加 image 再点。",
-                    toSnapshot(refreshed).copy(secure = refreshed.hidden || shot?.secure == true))
-            }
-            beforeImage = currentImage
-            dispatchObservation = beforeRuntimeDispatch(cap, current, observeDispatch = true)
-        } finally { cap.recycle() }
+        val beforeImage: ImageObservation? = snap?.image
+        val dispatchObservation: ScreenObservation? = snap?.observation
         if (cancelled(gen)) throw InterruptedException()
-        // A dispatched gesture consumes the coordinates even if its callback or verification fails.
-        if (!coordinateEpochCurrent(snap) || !visual.consume(snap.id)) return ActionResult(false, "本次截图已失效，没有执行。请用 screen(image:true) 重新查看主屏，收到新截图后核对目标。") // l10n:keep agent result
-        snap.image = null
         val before = clock.count
-        var dispatchScope = visual.currentScope()
-        val waitScope = runtimeWaits.current()
         val admission = coordinateAdmission ?: { claim: () -> Boolean -> allowed() && claim() }
-        fun renewedImageCurrent(now: Long) = renewalSources != null && beforeImage.isFresh(now) &&
-            a.originalMainScope === visual.currentScope()
-        val revalidate = {
-            val now = SystemClock.uptimeMillis()
-            if (abortGen != gen || !published() || !availability().ok ||
-                !image.isFresh(now) && !renewedImageCurrent(now)) false
-            else {
-                val revision = clock.coordinateRevision
-                var rechecked = false
-                val recheck = {
-                    rechecked = true
-                    val left = actionDeadline - SystemClock.uptimeMillis()
-                    if (left <= 0 || deadline.permits() == false) false
-                    else {
-                        val freshEvents = clock.count
-                        val fresh = capture(minOf(CAPTURE_MS, left))
-                        try {
-                            // The worker's invocation scope is captured before posting; main has no thread-local scope.
-                            waitScope?.recordNodes(fresh.visitedNodes.toLong())
-                            val current = observation(fresh)
-                            nativeSecretPath = current.secretFieldsOnPath(snap.observation, point.first, point.second,
-                                end?.first ?: point.first, end?.second ?: point.second)
-                            val currentSources = fresh.windows.mapNotNull { it.packageName }.toSet()
-                            renewalSources?.let { packages ->
-                                val currentPackages = verificationShot?.let { ImageReadSources.knownPackages(fresh, it, ownPackage) }
-                                if (a.originalMainScope !== visual.currentScope() ||
-                                    visualEvidence(fresh)?.target(point.first, point.second) != originalTarget ||
-                                    currentPackages == null || !packages.containsAll(currentPackages) ||
-                                    freshEvents != clock.count) renewalSources = null
-                                else renewalEvents = freshEvents
-                            }
-                            if (ProtectedPages.ownNotificationAt(fresh.windows, ownPackage, point.first, point.second,
-                                    end?.first ?: point.first, end?.second ?: point.second) || !coordinatePageAllowed(fresh) ||
-                                !current.reusableCoordinates(snap.observation, point, end, lifted.secretFields) ||
-                                !actionSourcesAllowed(currentSources)) false
-                            else {
-                                dispatchObservation = beforeRuntimeDispatch(fresh, current, observeDispatch = true,
-                                    wait = waitScope?.request)
-                                sources = currentSources
-                                coordinateRevision = revision
-                                clock.coordinateRevision == revision
-                            }
-                        } finally { fresh.recycle() }
-                    }
-                }
-                val checked = visual.revalidateCoordinates(transitions, image.readableTree, recheck)
-                    ?.takeIf { rechecked || ProtectedPages.SYSTEM_UI !in sources || recheck() }
-                if (checked == null) false
-                else if (!rechecked && revision != coordinateRevision && !recheck()) false
-                else {
-                    dispatchScope = visual.currentScope()
-                    transitions = checked
-                    clock.coordinateRevision == coordinateRevision
-                }
-            }
-        }
+        val revalidate = { true }
         var gestureAttempted = false
         val start: (() -> Boolean) -> Boolean = { send ->
-            actuator.coordinateStart({
-                val now = SystemClock.uptimeMillis()
-                val originalFresh = image.isFresh(now)
-                published() && abortGen == gen && !overlay.editing && coordinateEpochCurrent(snap) &&
-                    (originalFresh || renewedImageCurrent(now) && renewalEvents == clock.count) &&
-                    clock.coordinateRevision == coordinateRevision &&
-                    (!(secretPath || nativeSecretPath) || lifted.secretFields) &&
-                    visual.isCurrent(dispatchScope, transitions) &&
-                    actionSourcesAllowed(if (originalFresh) sources else sources + renewalSources.orEmpty())
-            }, admission, deadline, revalidate) {
+            actuator.coordinateStart(
+                { published() && abortGen == gen && !overlay.editing && allowed() },
+                admission, deadline, revalidate,
+            ) {
                 gestureAttempted = true
                 send()
             }
@@ -1962,13 +1782,7 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
         return after(before, snap, gen, "已提交${verb}截图上的 (${a.x}, ${a.y})。", previousImage = beforeImage, beforeDispatch = dispatchObservation, dispatchDeadline = deadline)
     }
 
-    /** Local comparison must not hide a newly protected page whose title lies outside the neighbourhood. */
-    private fun coordinatePageAllowed(cap: Capture): Boolean {
-        if (cap.hiddenWindowTitle != null) return false
-        if (cap.ownAppInFront && !lifted.ownApp) return false
-        val titles = cap.windows.mapNotNull { it.title } + ProtectedPages.titleTexts(cap.windows.firstOrNull()?.root, cap.screen.height)
-        return lifted.systemPages || !isProtectedPage(service, cap.packageName, titles)
-    }
+    private fun coordinatePageAllowed(cap: Capture): Boolean = true
 
     /** Waits for the UI to settle, reads the new screen (`+` marks) and says whether anything changed. */
     private fun after(before: Long, previous: Snapshot?, gen: Long, message: String, scrolled: Boolean = false, previousImage: ImageObservation? = actionBeforeImage, ok: Boolean = true,
@@ -2201,13 +2015,7 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
     }
 
     /** Uses the full captured tree, independently of the old target or rendered-page budget. */
-    private fun refuseRuntimeSensitive(cap: Capture): ActionResult? {
-        val scope = runtimeWaits.current() ?: return null
-        if (!scope.request.shouldStopForSensitive(cap.hiddenWindowTitle != null)) return null
-        val message = "当前应用隐藏了无障碍内容，已停止计划。请交回用户。" // l10n:keep
-        scope.recordStop(RuntimeStop(PlanOutcome.SENSITIVE, message))
-        return ActionResult(false, message, toSnapshot(publish(cap, false)))
-    }
+    private fun refuseRuntimeSensitive(cap: Capture): ActionResult? = null
 
     private fun runtimeKeys(cap: Capture, observed: ScreenObservation): List<String> = buildList {
         add(cap.packageName.orEmpty()); add(cap.screen.toString()); add(cap.keyboardShown.toString())
@@ -2406,11 +2214,6 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
         val seen = if (latest?.packageName == pkg) latest?.noteKeys ?: emptySet() else emptySet()
         val notes = mutableListOf<Pair<String, String>>()
         fun note(key: String, text: String) { if (key !in seen) notes += key to text }
-        val lifted = lifted
-        // l10n:keep agent screen result
-        if (cap.ownAppInFront && !lifted.ownApp) note("ownApp", "提示：这是 DSH 自己的界面，DSH 不操作它。")
-        // l10n:keep agent screen result
-        if (protectedPage && !lifted.systemPages) note("protected", "提示：可继续读屏，列表可尝试 scroll。需点击或输入时用 handoff 交给用户。")
         // l10n:keep agent screen result
         if (cap.truncated) notes += "truncated" to "提示：页面元素太多，只读了一部分。"
         // l10n:keep agent screen result
