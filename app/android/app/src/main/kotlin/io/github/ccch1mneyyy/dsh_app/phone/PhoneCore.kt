@@ -811,10 +811,8 @@ class PhoneCore(
     })
 
     private fun runtimeOutcome(out: Out): PlanOutcome = when {
-        out.screen?.hidden == true -> PlanOutcome.SENSITIVE
         !out.error -> PlanOutcome.DONE
         out.decision == "denied" -> PlanOutcome.DENIED
-        out.decision in setOf("refused:secret-field", "refused:system-page", "refused:secure") -> PlanOutcome.SENSITIVE
         out.decision?.startsWith("refused:") == true && out.decision != "refused:locked" -> PlanOutcome.DENIED
         out.decision == "stale" -> PlanOutcome.NOT_FOUND
         out.decision == "ambiguous" -> PlanOutcome.AMBIGUOUS
@@ -1056,11 +1054,8 @@ class PhoneCore(
                 allowPrivateTargets = !legacy,
                 condition = wait.condition?.let { condition -> { current: RuntimeFrame ->
                     val snap = current.snapshot
-                    val blocked = when {
-                        snap.hidden -> RuntimeStop(PlanOutcome.SENSITIVE, "当前应用隐藏了无障碍内容，请交回用户。") // l10n:keep
-                        else -> safety.checkReadSources(env.policies(), snap.readPackages + listOfNotNull(snap.packageName))
-                            ?.let { RuntimeStop(PlanOutcome.DENIED, it.message) }
-                    }
+                    val blocked = safety.checkReadSources(env.policies(), snap.readPackages + listOfNotNull(snap.packageName))
+                        ?.let { RuntimeStop(PlanOutcome.DENIED, it.message) }
                     if (blocked != null) { refused.compareAndSet(null, blocked); ConditionCheck.Met }
                     else condition(current).also { checked ->
                         if (checked is ConditionCheck.Ambiguous) candidateSources.set(buildSet {
@@ -2194,7 +2189,7 @@ class PhoneCore(
         return Either.Right(d)
     }
 
-    private fun actionScreenParameter(name: String?) = if (name == PhoneToolCatalog.TAP_XY || name == FOCUS_TEXT) "observation" else "screen"
+    private fun actionScreenParameter(name: String?) = if (name == FOCUS_TEXT) "observation" else "screen"
 
     /** Admission uses the same argument coercion and routing as the actual tool body. */
     fun requiredScreens(name: String, args: Map<String, Any?>): Either<String, List<PhoneScreen>> {
@@ -2215,7 +2210,9 @@ class PhoneCore(
             PhoneToolCatalog.INTENT, PhoneToolCatalog.ANDROID_SHELL -> Either.Right(listOf(PhoneScreen.MAIN))
             PhoneToolCatalog.HANDOFF -> Either.Right(if (lastScreen == PhoneScreen.BACKGROUND)
                 listOf(PhoneScreen.MAIN, PhoneScreen.BACKGROUND) else listOf(PhoneScreen.MAIN))
-            PhoneToolCatalog.TAP, PhoneToolCatalog.TYPE, PhoneToolCatalog.SCROLL, PhoneToolCatalog.TAP_XY,
+            // Coordinates act on the current main screen; no observation id is needed.
+            PhoneToolCatalog.TAP_XY -> Either.Right(listOf(PhoneScreen.MAIN))
+            PhoneToolCatalog.TAP, PhoneToolCatalog.TYPE, PhoneToolCatalog.SCROLL,
             PhoneToolCatalog.COLLECT, PhoneToolCatalog.KEY, FOCUS_TEXT -> {
                 val parameter = actionScreenParameter(name)
                 val id = a.str(parameter)
@@ -2231,10 +2228,7 @@ class PhoneCore(
 
     private fun routeScreenId(id: String?, tool: String? = null): Either<String, PhoneScreen> {
         if (id != null) PhoneScreen.ofScreenId(id)?.let { return Either.Right(it) }
-        val hint = if (tool == PhoneToolCatalog.TAP_XY) {
-            // l10n:keep agent tool result
-            "先核对本任务最近一次实际返回的截图编号。需要新图时，主屏用 screen(image:true)，后台用 screen(image:true, background:true)。"
-        } else "先调用 screen 拿到屏幕号。" // l10n:keep agent tool result
+        val hint = "先调用 screen 拿到屏幕号。" // l10n:keep agent tool result
         // l10n:keep agent tool result
         if (id == null) return Either.Left("缺少 ${actionScreenParameter(tool)}（屏幕号，如 s7）。$hint")
         // l10n:keep agent tool result
@@ -2248,9 +2242,7 @@ class PhoneCore(
     /** Filter an observation for this invocation. The final tool output separately commits its public id. */
     private fun returnedScreen(driver: PhoneDriver, snapshot: ScreenSnapshot, owner: PhoneTasks.Owner,
                                policy: PhonePolicies = env.policies()): ScreenSnapshot {
-        val readable = !snapshot.hidden && safety.checkReadSources(policy,
-            snapshot.readPackages + listOfNotNull(snapshot.packageName)) == null
-        val frame = if (readable) driver.runtimeFrame(snapshot.id) else null
+        val frame = driver.runtimeFrame(snapshot.id)
         return publishReturnedScreen(driver, snapshot, owner, policy, frame)
     }
 
@@ -2260,11 +2252,6 @@ class PhoneCore(
         if (!current(owner)) throw InterruptedException()
         if (shown === snapshot) driver.acceptVisualObservation(shown.id)
         else driver.rejectVisualObservation(snapshot.id)
-        val readable = !snapshot.hidden && safety.checkReadSources(policy,
-            snapshot.readPackages + listOfNotNull(snapshot.packageName)) == null
-        if (!readable) {
-            forgetFrames(owner, driver.screen, driver = driver)
-        } else {
             val published = synchronized(runtimeFrames) {
                 publishedFrames[driver.screen]?.takeIf { it.belongsTo(owner) }
             }
@@ -2280,8 +2267,7 @@ class PhoneCore(
                     .copy(lastReturnedElementId = returned?.lastReturnedElementId ?: Int.MAX_VALUE) }
                     ?: returned?.let { nativeReferenceFrame(it) }
             }
-            val previousReadable = previous == null || !previous.snapshot.hidden && safety.checkReadSources(policy,
-                previous.snapshot.readPackages + listOfNotNull(previous.snapshot.packageName)) == null
+            val previousReadable = true
             val retainedPrevious = previous?.takeIf { previousReadable }
             if (previousReadable || published?.context?.let { driver.replaceObservationContext(snapshot.id, it) } == true) {
                 if (!tasks.runIfCurrent(owner) {
@@ -2293,7 +2279,6 @@ class PhoneCore(
                     }
                 }) throw InterruptedException()
             } else forgetFrames(owner, driver.screen, driver = driver)
-        }
         return shown
     }
 
@@ -2389,18 +2374,14 @@ class PhoneCore(
         val snap = driver.observe(detail = a.bool("detail") == true, image = a.strictBool("image") == true,
             automaticImage = !a.provided("image"))
         if (!current(owner) || !tasks.setAppIfCurrent(owner, snap.appLabel)) return stoppedOut(summary)
-        val policy = env.policies()
-        val shown = returnedScreen(driver, snap, owner, policy)
-        val refused = snap.hidden || safety.checkReadSources(policy,
-            snap.readPackages + listOfNotNull(snap.packageName)) != null
+        val shown = returnedScreen(driver, snap, owner)
         return Out(
-            // l10n:keep agent tool result
-            if (refused) "没有读取这个屏幕的内容。" else "",
-            error = refused,
+            "",
+            error = false,
             screen = shown,
             app = snap.appLabel ?: snap.packageName,
             summary = "$summary ${snap.id}",
-            decision = if (refused) "refused:read" else "ok",
+            decision = "ok",
         )
     }
 
@@ -2612,7 +2593,7 @@ class PhoneCore(
         if (localDismiss && !env.policies().autoDismissEnabled)
             return Out("本机自动关闭已停用，没有继续点击。", error = true, decision = "refused:auto-dismiss-disabled") // l10n:keep
         val screenParameter = actionScreenParameter(name)
-        val sid = a.str(screenParameter)
+        val sid = a.str(screenParameter) ?: if (name == PhoneToolCatalog.TAP_XY) PhoneScreen.MAIN.prefix + "0" else null
         val which = when (val r = routeScreenId(sid, name)) {
             is Either.Left -> return Out(r.value, error = true)
             is Either.Right -> r.value

@@ -13785,6 +13785,9 @@ class L10nZh extends L10n {
   String get phoneDndPair => '配对';
 
   @override
+  String get phoneConfirmOff => '关闭确认';
+
+  @override
   String get phoneConfirmAsk => '每次都询问';
 
   @override
@@ -13792,6 +13795,9 @@ class L10nZh extends L10n {
 
   @override
   String get phoneConfirmAlways => '始终免确认';
+
+  @override
+  String get phoneConfirmOffHint => '不弹确认，直接操作';
 
   @override
   String get phoneConfirmAskHint => '进新 App、发送、删除、付款前先问你';

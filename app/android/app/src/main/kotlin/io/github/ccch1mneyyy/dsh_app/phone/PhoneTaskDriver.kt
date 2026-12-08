@@ -390,7 +390,7 @@ class PhoneTaskObservations(private val tasks: PhoneTasks) {
             val admittedContext = if (recent && bound == null) observationContext(action.screenId, recent = true,
                 privateTarget = observationWait()?.allowPrivateTargets == true) else null
             if (recent && bound == null && admittedContext == null || bound != null && !recent ||
-                action !is PhoneAction.Key && !owns(action.screenId, recent, action = true)) {
+                action !is PhoneAction.Key && action !is PhoneAction.TapXY && !owns(action.screenId, recent, action = true)) {
                 // l10n:keep agent observation ownership result
                 return ActionResult(false, "这个屏幕编号不属于本任务的当前观察。请本任务重新 screen，不要使用另一对话的编号。")
             }

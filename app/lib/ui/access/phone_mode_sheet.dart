@@ -28,8 +28,8 @@ import '../common/list_page_row.dart';
 import '../phone/phone_widgets.dart';
 import '../theme/app_icons.dart';
 
-/// The two first-run ways, as the policies' modes.
-const phoneModeChoices = [PhoneConfirmMode.ask, PhoneConfirmMode.always];
+/// The first-run ways, as the policies' modes.
+const phoneModeChoices = [PhoneConfirmMode.off, PhoneConfirmMode.ask, PhoneConfirmMode.always];
 
 /// The chosen mode; null when the sheet was closed without one.
 Future<PhoneConfirmMode?> showPhoneModeSheet(BuildContext context) => showAppSheet<PhoneConfirmMode>(
@@ -121,6 +121,7 @@ class _ModeRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final scheme = Theme.of(context).colorScheme;
+    final off = mode == PhoneConfirmMode.off;
     final ask = mode == PhoneConfirmMode.ask;
     return MergeSemantics(
       child: Semantics(
@@ -129,8 +130,12 @@ class _ModeRow extends StatelessWidget {
         child: ListPageRow(
           key: ValueKey('phone-mode-${mode.name}'),
           icon: ask ? AppIcons.askFirst : AppIcons.noConfirm,
-          title: ask ? l10n.phoneModeAsk : l10n.phoneModeAuto,
-          subtitle: ask ? l10n.phoneModeAskHint : l10n.phoneModeAutoHint,
+          title: off ? l10n.phoneConfirmOff : ask ? l10n.phoneModeAsk : l10n.phoneModeAuto,
+          subtitle: off
+              ? l10n.phoneConfirmOffHint
+              : ask
+              ? l10n.phoneModeAskHint
+              : l10n.phoneModeAutoHint,
           subtitleMaxLines: 2,
           chevron: false,
           onTap: onTap,

@@ -82,7 +82,6 @@ Future<MobileAgentResult> runMobileAgent({
       screen = observation.screenBody;
       final screenId = _screenId(screen);
       final size = _imageSize(observation);
-      if (screenId == null) return stop('未取得当前屏幕号');
       if (size == null) return stop('未取得截图尺寸');
       final (width, height) = size;
       final image = observation.image;
@@ -177,7 +176,7 @@ final class _Outcome {
 
 Future<_Outcome> _execute({
   required MobileAgentAction action,
-  required String screenId,
+  required String? screenId,
   required int width,
   required int height,
   required String screen,
@@ -210,7 +209,6 @@ Future<_Outcome> _execute({
       final p = point(action.coordinate);
       if (p == null) return const _Outcome(ok: false, detail: '坐标缺失');
       return run('tap_xy', {
-        'observation': screenId,
         'x': p.$1,
         'y': p.$2,
         if (action.kind == MobileAgentActionKind.longPress) 'action': 'long',
@@ -221,7 +219,6 @@ Future<_Outcome> _execute({
       final to = point(action.coordinate2);
       if (from == null || to == null) return const _Outcome(ok: false, detail: '滑动坐标缺失');
       return run('tap_xy', {
-        'observation': screenId,
         'x': from.$1,
         'y': from.$2,
         'action': 'swipe',
@@ -232,6 +229,7 @@ Future<_Outcome> _execute({
     case MobileAgentActionKind.type:
       final id = _focusedInputId(screen);
       if (id == null) return const _Outcome(ok: false, detail: '当前没有聚焦的输入框，先点击输入框');
+      if (screenId == null) return const _Outcome(ok: false, detail: '读不到屏幕号，无法定位输入框');
       return run('type', {'screen': screenId, 'id': id, 'text': action.text});
     case MobileAgentActionKind.key:
       final key = _keyName(action.text);

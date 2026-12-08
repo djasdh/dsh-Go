@@ -178,6 +178,9 @@ class PhoneTaskSessions(
     private val parked = linkedMapOf<Long, Parked>()
     // Only session IDs already occupying this launch's bounded run registry are retained here.
     private val removedHostSessions = hashSetOf<String>()
+
+    /** One run/task owns the phone at a time. Null means idle. */
+    private var activeLease: Pair<String, String>? = null
     private fun heldSlotCount() = backgroundHolders.size + parked.size
     fun backgroundHeldSlots(): Int = synchronized(lock) { heldSlotCount() }
 
@@ -274,6 +277,16 @@ class PhoneTaskSessions(
             // B1 attribution alone does not prove the client can deliver an exact run end.
             val caller = attribution?.takeIf { it.runLifecycle == 1 }
             val key = Key(caller?.sessionId, caller?.runId)
+            if (caller != null && caller.sessionId != null && caller.runId != null) {
+                val lease = caller.sessionId!! to caller.runId!!
+                val held = activeLease
+                if (held != null && held.first != lease.first)
+                    return Admission(null, epoch, "手机正被另一个会话使用，请稍后再试。",
+                        startedAt = startedAt, caller = attribution, parentDeadlineMs = parentDeadlineMs)
+                if (held != null && held.second != lease.second)
+                    return Admission(null, epoch, "手机正被本会话的上一轮操作占用，请等它结束。",
+                        startedAt = startedAt, caller = attribution, parentDeadlineMs = parentDeadlineMs)
+            }
             if (caller != null) {
                 if (companionDomain?.closed == true || companionDomain == null && caller.sessionId in removedHostSessions)
                     return Admission(null, epoch, PhoneTasks.RUN_ENDED_MESSAGE, startedAt = startedAt, caller = attribution, parentDeadlineMs = parentDeadlineMs)
@@ -282,6 +295,8 @@ class PhoneTaskSessions(
                 if (caller.sessionId in stoppedSessions && !recoverAmbientStop(key, ambientReady && readinessEpoch == epoch))
                     return Admission(null, epoch, PhoneTasks.STOPPED_MESSAGE, startedAt = startedAt, caller = attribution, parentDeadlineMs = parentDeadlineMs)
                 if (!reserve(key)) return Admission(null, epoch, CAPACITY_MESSAGE, startedAt = startedAt, caller = attribution, parentDeadlineMs = parentDeadlineMs)
+                if (caller.sessionId != null && caller.runId != null && activeLease == null)
+                    activeLease = caller.sessionId!! to caller.runId!!
             }
             val task = entries.getOrPut(key) {
                 val tasks = PhoneTasks(clock = clock, idleMs = Long.MAX_VALUE, idSource = idSource)
@@ -1171,6 +1186,7 @@ class PhoneTaskSessions(
 
     internal fun admitEndFrom(sessionId: String, runId: String, completion: String = "unknown",
                               companionDomain: CompanionDomain?): Task? = synchronized(lock) {
+        if (activeLease == (sessionId to runId)) activeLease = null
         val key = Key(sessionId, runId)
         if (entries[key]?.let { it.companionDomain !== companionDomain } == true) return null
         if (!reserve(key)) throw CapacityExceeded()
@@ -1200,7 +1216,12 @@ class PhoneTaskSessions(
         task.tasks.cancelPending()
         val original = synchronized(lock) { task.activeWorker }
         original?.interruptCurrent(task.tasks)
-        synchronized(lock) { task.ending = false }
+        synchronized(lock) {
+            val sid = task.sessionId
+            val rid = task.runId
+            if (sid != null && rid != null && activeLease == (sid to rid)) activeLease = null
+            task.ending = false
+        }
         completeEnd(task)
         changed()
     }
@@ -1227,6 +1248,7 @@ class PhoneTaskSessions(
         val oldScreens: List<Parked>
         val pending = synchronized(lock) {
             oldScreens = parked.values.toList()
+            activeLease = null
             epoch++
             selfCheck?.sealed = true
             entries.values.map { task ->

@@ -88,9 +88,9 @@ void main() {
     expect(find.text('本任务免确认 · 悬浮条上也能暂停或停止'), findsOneWidget);
   });
 
-  test('wire: unknown or missing modes read as 每次都询问', () {
-    expect(PhonePolicies.fromMap({}).confirmMode, PhoneConfirmMode.ask);
-    expect(PhonePolicies.fromMap({'confirmMode': 'yolo'}).confirmMode, PhoneConfirmMode.ask);
+  test('wire: unknown or missing modes read as 关闭确认', () {
+    expect(PhonePolicies.fromMap({}).confirmMode, PhoneConfirmMode.off);
+    expect(PhonePolicies.fromMap({'confirmMode': 'yolo'}).confirmMode, PhoneConfirmMode.off);
     expect(PhonePolicies.fromMap({'confirmMode': 'task'}).confirmMode, PhoneConfirmMode.task);
     final p = PhonePolicies.fromMap({
       'denyPackages': ['a.b'],

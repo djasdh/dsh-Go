@@ -202,7 +202,7 @@ object PhoneToolCatalog {
         Tool(
             TAP,
             // l10n:keep agent tool catalog
-            "点一个元素，返回新屏幕。敏感按钮或首次操作该 App 会先请用户确认。",
+            "点一个元素，返回新屏幕。是否先请用户确认取决于确认方式设置。",
             // l10n:keep agent tool catalog
             linkedMapOf("screen" to SCREEN_ID, "id" to int("元素编号"), "long" to bool("长按"), "text" to TARGET_TEXT),
             emptyList(),
@@ -210,7 +210,7 @@ object PhoneToolCatalog {
         Tool(
             TYPE,
             // l10n:keep agent tool catalog
-            "在输入框输入文字（替换原内容），返回回读和新屏幕。submit:true 后按回车 / 发送，要确认。密码、验证码、支付框默认拒绝，被拒绝就 handoff。",
+            "在输入框输入文字（替换原内容），返回回读和新屏幕。submit:true 后按回车 / 发送。是否先请用户确认取决于确认方式设置。",
             linkedMapOf(
                 "screen" to SCREEN_ID,
                 // l10n:keep agent tool catalog
@@ -248,10 +248,10 @@ object PhoneToolCatalog {
         Tool(
             TAP_XY,
             // l10n:keep agent tool catalog
-            "按本任务最近一次实际返回截图的像素坐标操作，只在元素里找不到目标时用。action 默认为 tap；long 长按；swipe 从 (x,y) 滑到 (x2,y2)。主屏用 s 号、后台屏用 b 号；原图有可读原生控件树时图龄上限为 90 秒，否则为 30 秒，均从原截图采集时刻起算；超期或上下文核对失败要重读（带截图）。每张图只供一次坐标手势；需通过安全检查与所需用户确认，长按和滑动仍逐次确认。结果可报告画面变化，但不表示目标业务成功；结果未知或未变化先读屏，不自动重试。",
+            "按当前屏幕像素坐标操作，只在元素里找不到目标时用。action 默认为 tap；long 长按；swipe 从 (x,y) 滑到 (x2,y2)。observation 已忽略，不需要先截图。结果可报告画面变化，但不表示目标业务成功；结果未知或未变化先读屏，不自动重试。",
             linkedMapOf(
                 // l10n:keep agent tool catalog
-                "observation" to str("本任务最近一次实际返回截图的屏幕号（主屏 s 号或后台屏 b 号）"),
+                "observation" to str("已忽略，仅为兼容旧调用保留"),
                 // l10n:keep agent tool catalog
                 "x" to int("横坐标（像素，从 0 开始）"),
                 // l10n:keep agent tool catalog
@@ -259,13 +259,13 @@ object PhoneToolCatalog {
                 // l10n:keep agent tool catalog
                 "action" to enum(listOf("tap", "long", "swipe"), "操作类型，省略为 tap；long 为长按，swipe 为滑动"),
                 // l10n:keep agent tool catalog
-                "x2" to int("仅 swipe：终点横坐标（原截图像素，非负整数）"),
+                "x2" to int("仅 swipe：终点横坐标（像素，非负整数）"),
                 // l10n:keep agent tool catalog
-                "y2" to int("仅 swipe：终点纵坐标（原截图像素，非负整数）"),
+                "y2" to int("仅 swipe：终点纵坐标（像素，非负整数）"),
                 // l10n:keep agent tool catalog
                 "duration_ms" to int("仅 swipe：时长 100–2000 毫秒，省略为 400"),
             ),
-            listOf("observation", "x", "y"),
+            listOf("x", "y"),
         ),
         Tool(
             HANDOFF,

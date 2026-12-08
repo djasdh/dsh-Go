@@ -14505,6 +14505,9 @@ class L10nEn extends L10n {
   String get phoneDndPair => 'Pair';
 
   @override
+  String get phoneConfirmOff => 'No confirmation';
+
+  @override
   String get phoneConfirmAsk => 'Always ask';
 
   @override
@@ -14512,6 +14515,9 @@ class L10nEn extends L10n {
 
   @override
   String get phoneConfirmAlways => 'Always skip';
+
+  @override
+  String get phoneConfirmOffHint => 'Acts without asking';
 
   @override
   String get phoneConfirmAskHint => 'Asks before entering a new app, sending, deleting or paying';

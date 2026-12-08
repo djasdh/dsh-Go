@@ -53,18 +53,21 @@ import 'screen_text_sheet.dart';
 
 extension PhoneConfirmModeText on PhoneConfirmMode {
   String get label => switch (this) {
+    PhoneConfirmMode.off => appL10n.phoneConfirmOff,
     PhoneConfirmMode.ask => appL10n.phoneConfirmAsk,
     PhoneConfirmMode.task => appL10n.phoneConfirmTask,
     PhoneConfirmMode.always => appL10n.phoneConfirmAlways,
   };
 
   String get detail => switch (this) {
+    PhoneConfirmMode.off => appL10n.phoneConfirmOffHint,
     PhoneConfirmMode.ask => appL10n.phoneConfirmAskHint,
     PhoneConfirmMode.task => appL10n.phoneConfirmTaskHint,
     PhoneConfirmMode.always => appL10n.phoneConfirmAlwaysHint,
   };
 
   IconData get icon => switch (this) {
+    PhoneConfirmMode.off => AppIcons.noConfirm,
     PhoneConfirmMode.ask => AppIcons.askFirst,
     PhoneConfirmMode.task => AppIcons.askPerTask,
     PhoneConfirmMode.always => AppIcons.noConfirm,
@@ -211,7 +214,7 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
                   children: [
                     SheetGroup(
                       children: [
-                        for (final mode in PhoneConfirmMode.values)
+                        for (final mode in PhoneConfirmMode.values.where((m) => m != PhoneConfirmMode.task))
                           ListPageRow(
                             icon: mode.icon,
                             title: mode.label,
@@ -224,8 +227,6 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
                           ),
                       ],
                     ),
-                    const SizedBox(height: 12),
-                    _YoursGroup(onLink: (link) => Navigator.pop(sheet, link)),
                     const SizedBox(height: 16),
                   ],
                 ),
@@ -363,7 +364,6 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
     final l10n = context.l10n;
     final state = ref.watch(phoneProvider);
     final dismiss = state.policies?.autoDismissEnabled;
-    final tapXyConfirm = state.policies?.tapXyConfirm;
     final blocker = ref.watch(phoneBlockerProvider);
     final runtime = ref.watch(localRuntimeProvider.select((s) => s.status));
     final status = state.status;
@@ -621,31 +621,7 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
                         chevron: false,
                       ),
                     ),
-                  if (tapXyConfirm != null || ref.watch(operatingSystemProvider) == 'android')
-                    MergeSemantics(
-                      child: ListPageRow(
-                        icon: AppIcons.operate,
-                        title: l10n.phoneTapXyConfirmTitle,
-                        subtitle: tapXyConfirm == null
-                            ? l10n.phoneCheckUnknown
-                            : l10n.phoneTapXyConfirmSummary,
-                        subtitleMaxLines: 3,
-                        trailing: tapXyConfirm == null
-                            ? FixButton(
-                                key: const ValueKey('phone-tap-xy-retry'),
-                                label: l10n.commonRetry,
-                                onPressed: _tapXySaving ? null : () => unawaited(_retryTapXyConfirm()),
-                              )
-                            : Switch(
-                                key: const ValueKey('phone-tap-xy-switch'),
-                                value: tapXyConfirm,
-                                onChanged: feelToggle(
-                                  _tapXySaving ? null : (value) => unawaited(_setTapXyConfirm(value)),
-                                ),
-                              ),
-                        chevron: false,
-                      ),
-                    ),
+
                 ],
               ),
               gap,
